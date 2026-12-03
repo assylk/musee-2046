@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
@@ -11,10 +11,11 @@ import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
 
-// Musée 2046 — see SCENARIO.md.
-// Prologue (terminal 2026) → Salle 0, Chambre de Stabilisation (4 bornes) →
-// 5 salles d'époques à rebours (2046 → 2006), each unlocked by consulting its
-// 4 discoveries → return portal → finale.
+// Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
+// Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
+// Stabilization Chamber (4 terminals) → 5 era halls walked backward in time
+// (2046 → 2006), each unlocked by viewing its 4 discoveries → return portal →
+// finale. ("borne" in the code = stabilization terminal.)
 
 // Fast raycasts (collision + picking) through a BVH on every geometry.
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
@@ -24,7 +25,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 const HALL_URL = '/models/hall.glb';
 const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const BASE_FOV = 75;
-const PREV_PORTAL_COLOR = 0xfbbf24; // "Portail Précédent (toujours ouvert, doré)"
+const PREV_PORTAL_COLOR = 0xfbbf24; // previous portal: always open, warm gold
 const RETURN_PORTAL_COLOR = 0xfff1c9; // "halo blanc et or intense"
 
 // ---------------------------------------------------------------------------
@@ -181,7 +182,7 @@ class EraScreen {
 
     g.globalAlpha = 1 - Math.min(stage * 2, 1);
     g.font = '600 40px ui-monospace, Consolas, monospace';
-    g.fillText('SANCTUAIRE MNÉMO · VEILLE', 200, 420);
+    g.fillText('MNÉMO SANCTUARY · STANDBY', 200, 420);
 
     const head = THREE.MathUtils.clamp(stage, 0, 1);
     g.globalAlpha = head;
@@ -210,10 +211,10 @@ class EraScreen {
     g.font = '600 38px ui-monospace, Consolas, monospace';
     if (this.room.complete) {
       g.fillStyle = '#6dffb0';
-      g.fillText(`■ PORTAIL OUVERT  →  ${this.room.nextLabel}`, 200, 680, 1650);
+      g.fillText(`■ PORTAL OPEN  →  ${this.room.nextLabel}`, 200, 680, 1650);
     } else {
       g.fillStyle = '#ff4d6a';
-      g.fillText(`■ BOUCLIER INSTABLE — DÉCOUVERTES ${this.room.viewed}/4`, 200, 680, 1650);
+      g.fillText(`■ UNSTABLE BARRIER — DISCOVERIES ${this.room.viewed}/4`, 200, 680, 1650);
     }
     g.globalAlpha = 1;
     this.texture.needsUpdate = true;
@@ -330,15 +331,15 @@ function paintEarth2046() {
   // right-hand text
   g.fillStyle = '#a8dcff';
   g.font = '600 40px ui-monospace, Consolas, monospace';
-  g.fillText('SANCTUAIRE MNÉMO · FLUX ORBITAL', 1160, 170);
+  g.fillText('MNÉMO SANCTUARY · ORBITAL FEED', 1160, 170);
   g.fillStyle = '#f2efe8';
   g.font = '120px Georgia, serif';
-  g.fillText('Terre', 1160, 300);
+  g.fillText('Earth', 1160, 300);
   g.font = '84px Georgia, serif';
-  g.fillText('Année 2046', 1160, 400);
+  g.fillText('Year 2046', 1160, 400);
   g.font = '34px system-ui, sans-serif';
   g.fillStyle = 'rgba(242,239,232,0.75)';
-  ['Cités végétalisées · 312', 'Océans limpides · indice 0,97', 'Anneau orbital solaire · actif'].forEach((l, i) => g.fillText(l, 1160, 490 + i * 52));
+  EARTH_SCREEN.subtitle.split('•').map((s) => s.trim()).forEach((l, i) => g.fillText(l, 1160, 490 + i * 52));
   return c;
 }
 
@@ -346,6 +347,20 @@ class EarthScreen {
   constructor() {
     Object.assign(this, makeScreenCanvas());
     this.earth = paintEarth2046();
+    // If the panorama from scenario.js exists (public/images/...), use it.
+    if (EARTH_SCREEN.image) {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 2048; c.height = 800;
+        const g = c.getContext('2d');
+        const s = Math.max(2048 / img.width, 800 / img.height); // cover
+        g.drawImage(img, (2048 - img.width * s) / 2, (800 - img.height * s) / 2, img.width * s, img.height * s);
+        this.earth = c;
+        this.refresh();
+      };
+      img.src = EARTH_SCREEN.image;
+    }
     this.reveal = 1;
     this.glitch = 1; // 1 heavy … 0 none
     this.blur = 4; // px, until borne 4
@@ -387,10 +402,10 @@ class EarthScreen {
     g.fillRect(0, 700, w, 100);
     g.font = '600 34px ui-monospace, Consolas, monospace';
     g.fillStyle = '#f2efe8';
-    g.fillText('TERRE — ANNÉE 2046  |  BIOSPHÈRE RESTAURÉE  |', 200, 762);
+    g.fillText('EARTH — YEAR 2046  |  BIOSPHERE RESTORED  |', 200, 762);
     const blink = Math.floor(t * 2) % 2 === 0 || this.glitch < 0.01;
     g.fillStyle = blink ? '#ff4d6a' : 'rgba(255,77,106,0.35)';
-    g.fillText('INTRUSION DÉTECTÉE : VISITEUR 2026', 1180, 762);
+    g.fillText('TEMPORAL INTRUSION: VISITOR FROM 2026', 1080, 762);
     this.texture.needsUpdate = true;
   }
 
@@ -580,8 +595,8 @@ const state = {
 
 if (player.touch) document.body.classList.add('touch');
 ui.controlsHint.innerHTML = player.touch
-  ? 'Pouce gauche : marcher · Pouce droit : regarder · Touchez une découverte pour l’examiner'
-  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : se déplacer · Souris : regarder · <kbd>E</kbd> examiner · <kbd>V</kbd> visite guidée';
+  ? 'Left thumb: walk · Right thumb: look · Tap a discovery to examine it'
+  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows: move · Mouse: look · <kbd>E</kbd> examine · <kbd>V</kbd> guided tour';
 
 let toastTimer;
 function toast(text, ms = 3600) {
@@ -603,8 +618,8 @@ function updateChrono(room, animateYears = false) {
 function updateChronoCount() {
   const r = rooms[state.room];
   if (!r) return;
-  const label = r.data.kind === 'stabilization' ? 'BORNES ACTIVÉES' : 'DÉCOUVERTES';
-  ui.chronoCount.textContent = `${label} ${r.viewed}/4${r.complete ? ' · PORTAIL OUVERT' : ''}`;
+  const label = r.data.kind === 'stabilization' ? 'TERMINALS ACTIVATED' : 'DISCOVERIES';
+  ui.chronoCount.textContent = `${label} ${r.viewed}/4${r.complete ? ' · PORTAL OPEN' : ''}`;
 }
 
 /** The year counter rolls quickly between two years during a warp. */
@@ -618,7 +633,7 @@ function rollYears(from, to, duration) {
 
 function showRoomTitle(room) {
   const d = room.data;
-  ui.roomTitle.innerHTML = `<span>${d.kind === 'stabilization' ? 'SALLE 0' : `SALLE ${room.index}`} · ${d.years}</span><strong>${d.title}</strong>${d.subtitle ? `<em>${d.subtitle}</em>` : ''}`;
+  ui.roomTitle.innerHTML = `<span>ROOM ${room.index} · ${d.years}</span><strong>${d.title}</strong>${d.subtitle ? `<em>${d.subtitle}</em>` : ''}`;
   gsap.killTweensOf(ui.roomTitle);
   gsap.timeline()
     .fromTo(ui.roomTitle, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: REDUCED_MOTION ? 0.3 : 1, ease: 'power3.out' })
@@ -667,12 +682,12 @@ function roomFlash(color, strength = 0.55) {
 function onDoorBump(room, door) {
   if (room.index !== state.room || state.transitioning) return;
   if (door.state === 'sealed') {
-    toast('Accès scellé. Le seul chemin est de remonter le temps, vers 2006.');
+    toast('Sealed. The only way out is backward through time, toward 2006.');
   } else if (door.state === 'locked') {
     audio.crackle();
     toast(room.data.kind === 'stabilization'
-      ? `Bouclier instable — activez les 4 bornes de survie (${room.viewed}/4).`
-      : `Bouclier instable — consultez les 4 découvertes de cette salle (${room.viewed}/4).`);
+      ? `Unstable barrier — activate the 4 stabilization terminals (${room.viewed}/4).`
+      : `Unstable barrier — view all 4 discoveries in this hall (${room.viewed}/4).`);
   }
 }
 
@@ -687,18 +702,22 @@ function consult(room, ex) {
     if (ex.data.effect === 'shield') {
       state.shield = true;
       updateFx();
-      if (room.index === state.room) toast('Bouclier neural actif — votre vision se stabilise.');
+      if (room.index === state.room) toast('Neural shield active — your vision is steadying.');
     }
     if (ex.data.effect === 'protocol') {
       state.protocol = true;
       updateFx();
       gsap.to(room.display, { blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
-      if (room.viewed < 4 && room.index === state.room) toast(`Protocole à rebours lancé — activez les bornes restantes (${room.viewed}/4).`);
+      if (room.viewed < 4 && room.index === state.room) toast(`Rewind protocol engaged — activate the remaining terminals (${room.viewed}/4).`);
     }
   }
   room.display.refresh();
   updateChronoCount();
-  state.focused = null; // refresh the "Examiner / Relire" prompt
+  state.focused = null; // refresh the "Examine / Read again" prompt
+  if (room.data.kind === 'era' && room.viewed === room.exhibits.length - 1 && !room.hinted && room.index === state.room) {
+    room.hinted = true;
+    setTimeout(() => { if (state.room === room.index && !room.complete) narrator.say([CUES.oneLeftHint], room.mnemo); }, 1200);
+  }
   if (room.viewed >= room.exhibits.length) completeRoom(room);
   renderTour();
 }
@@ -724,9 +743,12 @@ function completeRoom(room) {
     roomFlash(next ? next.light : RETURN_PORTAL_COLOR);
     const pct = Math.round(state.sync * 100);
     setTimeout(() => {
-      if (room.data.kind === 'stabilization') toast('Conscience ancrée. Le portail vers 2046 — 2038 est ouvert.', 4500);
-      else if (next) toast(`Synchronisation ${pct}% — le portail vers ${next.years} est ouvert.`, 4500);
-      else toast('Synchronisation 100% — le Portail de Retour vers le 3 décembre 2026 s’ouvre.', 5000);
+      if (room.data.kind === 'stabilization') {
+        toast('Consciousness anchored. The portal to 2046 — 2038 is open.', 4500);
+        narrator.say([CUES.room0Unlocked], room.mnemo);
+      }
+      else if (next) toast(`Temporal sync ${pct}% — the portal to ${next.years} is open.`, 4500);
+      else toast('Temporal sync 100% — the Return Portal to December 3, 2026 is igniting.', 5000);
     }, 700);
   }
 }
@@ -739,12 +761,17 @@ function openCard(room, ex) {
   player.enabled = false;
   const d = ex.data;
   const c = ui.card;
-  c.querySelector('.card-year').textContent = d.borne ? `BORNE 0${d.borne} · ${d.year}` : d.year;
+  c.querySelector('.card-year').textContent = d.borne ? `TERMINAL 0${d.borne} · ${d.year}` : d.year;
   c.querySelector('.card-tag').textContent = d.tag ?? '';
   c.querySelector('.card-title').textContent = d.title;
   c.querySelector('.card-text').textContent = d.text;
-  c.querySelector('.card-extra').textContent = d.borne === 1 ? `Requête interceptée : « ${state.prompt} »` : '';
-  c.querySelector('.card-close').textContent = player.touch ? 'Touchez pour fermer' : 'E, Échap ou clic pour fermer';
+  c.querySelector('.card-extra').textContent = d.borne === 1 ? `Query intercepted: “${state.prompt}”` : '';
+  const img = c.querySelector('.card-img');
+  img.hidden = true;
+  img.onload = () => { img.hidden = false; };
+  img.onerror = () => { img.hidden = true; };
+  if (d.image) { img.src = d.image; img.alt = d.title; } else img.removeAttribute('src');
+  c.querySelector('.card-close').textContent = player.touch ? 'Tap to close' : 'E, Esc or click to close';
   c.classList.add('open');
   gsap.fromTo(c, { opacity: 0, scale: 0.94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: REDUCED_MOTION ? 0.15 : 0.45, ease: 'back.out(1.6)' });
   gsap.fromTo(c.querySelectorAll('.card-year, .card-tag, .card-title, .card-text, .card-extra'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.07, delay: 0.12, duration: 0.35 });
@@ -758,6 +785,7 @@ function closeCard() {
   player.enabled = !state.transitioning && !state.finale && !state.tourOpen;
 }
 ui.card.addEventListener('click', closeCard);
+$('credits-note').textContent = CREDITS_NOTE;
 
 player.onInteract = () => {
   if (!state.started || state.finale || state.tourOpen) return;
@@ -784,17 +812,17 @@ function renderTour() {
     li.className = `tour-room${i === state.room ? ' current' : ''}`;
     li.style.setProperty('--c', hex(r.data.light));
     const ok = reachable(i);
-    const status = !ok ? 'Verrouillée — terminez la salle précédente'
-      : r.complete ? '✓ Complète' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'bornes activées' : 'découvertes'}`;
+    const status = !ok ? 'Locked — complete the previous room first'
+      : r.complete ? '✓ Complete' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'terminals activated' : 'discoveries viewed'}`;
     li.innerHTML = `
-      <h3>${i === 0 ? 'SALLE 0' : `SALLE ${i}`} · ${r.data.years}</h3>
+      <h3>ROOM ${i} · ${r.data.years}</h3>
       <p class="t">${r.data.title}</p>
       <p class="status">${status}</p>
       <div class="tour-actions">
-        <button data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'Vous êtes ici' : 'Y aller'}</button>
-        <button data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Lire les cartels</button>
+        <button data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'You are here' : 'Go there'}</button>
+        <button data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Read plaques</button>
       </div>
-      <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Borne 0${d.borne} · ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><br>${d.text}</li>`).join('')}</ul>`;
+      <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Terminal 0${d.borne} · ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><br>${d.text}</li>`).join('')}</ul>`;
     ui.tourList.append(li);
   });
 }
@@ -813,7 +841,7 @@ ui.tourList.addEventListener('click', (e) => {
     li.classList.toggle('reading', open);
     read.setAttribute('aria-expanded', String(open));
     if (open) {
-      // reading the cartels counts as consulting them (skip-the-walk mode)
+      // reading the plaques counts as consulting them (skip-the-walk mode)
       const r = rooms[i];
       r.exhibits.forEach((ex) => consult(r, ex));
       // keep this entry open after the re-render
@@ -850,7 +878,7 @@ function toggleSound() {
   const on = !audio.enabled;
   audio.setEnabled(on);
   narrator.voiceOn = on;
-  if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+  if (!on) narrator.voice.stop();
   ui.soundIcon.textContent = on ? '🔊' : '🔇';
   ui.soundBtn.setAttribute('aria-pressed', String(on));
 }
@@ -917,6 +945,8 @@ function enterRoom(i, arrival) {
   player.teleport(hallToWorld(i, local, tmpWorld), yawToWorld(yaw));
 
   updateChrono(r);
+  // MNÉMO's next lines: the next hall's welcome, or the finale from hall 5
+  narrator.prefetch(ROOMS[i + 1]?.mnemo ?? FINALE_LINES);
   if (state.started) {
     showRoomTitle(r);
     // MNÉMO speaks when you first enter an era hall
@@ -1008,6 +1038,7 @@ ui.termForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   state.prompt = ui.termInput.value.trim() || '…';
   audio.init(); // user gesture: we may now play sound
+  narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint]); // MNÉMO's voice, ready for the spawn
   ui.termForm.hidden = true;
   rooms[0]?.exhibits[0]?.setPrompt?.(state.prompt);
   const echo = document.createElement('p');
@@ -1087,7 +1118,7 @@ async function startFinale() {
   ui.finale.classList.add('open');
   gsap.set(ui.finaleWarp, { opacity: 1 });
   gsap.set(ui.flash, { opacity: 0 });
-  const steps = ['2006', '2010', '2015', '2020', '2023', '2025', '2026', '03 DÉCEMBRE 2026'];
+  const steps = ['2006', '2010', '2015', '2020', '2023', '2025', '2026', 'DECEMBER 3, 2026'];
   for (const s of steps) {
     ui.finaleWarp.textContent = s;
     await new Promise((r) => setTimeout(r, s.length > 4 ? 1400 : 260));
@@ -1098,15 +1129,10 @@ async function startFinale() {
   for (const line of FINALE_LINES) {
     const p = document.createElement('p');
     ui.finaleLines.append(p);
-    if (narrator.voiceOn && 'speechSynthesis' in window) {
-      const u = new SpeechSynthesisUtterance(line);
-      u.lang = 'fr-FR';
-      if (narrator.voice) u.voice = narrator.voice;
-      u.pitch = 0.8;
-      speechSynthesis.speak(u);
-    }
+    const spoken = narrator.speak(line);
     await typeLine(p, line, 32);
-    await new Promise((r) => setTimeout(r, 900));
+    await Promise.race([spoken, new Promise((r) => setTimeout(r, line.length * 110 + 8000))]);
+    await new Promise((r) => setTimeout(r, 700));
   }
   gsap.to(ui.finaleCta, { opacity: 1, duration: 1 });
   $('btn-timeline').focus();
@@ -1186,8 +1212,8 @@ function tick(timestamp = performance.now()) {
   if (best !== state.focused) {
     state.focused = best;
     if (best) {
-      const verb = best.data.borne ? (best.visited ? 'Relire' : 'Activer') : (best.visited ? 'Relire' : 'Examiner');
-      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Touchez' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
+      const verb = best.data.borne ? (best.visited ? 'Read again' : 'Activate') : (best.visited ? 'Read again' : 'Examine');
+      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Tap' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
       gsap.to(ui.prompt, { opacity: 1, y: 0, duration: 0.25 });
       ui.crosshair.classList.add('active');
     } else {

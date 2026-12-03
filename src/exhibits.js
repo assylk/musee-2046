@@ -746,7 +746,7 @@ export class Borne {
     g.strokeRect(10, 10, w - 20, h - 20);
     g.fillStyle = accent;
     g.font = '600 26px ui-monospace, Consolas, monospace';
-    g.fillText(`BORNE DE SURVIE 0${this.data.borne}`, 40, 66);
+    g.fillText(`STABILIZATION TERMINAL 0${this.data.borne}`, 40, 66);
     g.font = '700 64px ui-monospace, Consolas, monospace';
     g.fillStyle = '#f2efe8';
     g.fillText(this.data.year, 40, 160, 560);
@@ -756,14 +756,14 @@ export class Borne {
     g.fillStyle = 'rgba(242,239,232,0.6)';
     if (this.data.borne === 1 && this.promptText) {
       const p = this.promptText.length > 34 ? `${this.promptText.slice(0, 33)}…` : this.promptText;
-      g.fillText(`> « ${p} »`, 40, 280, 560);
+      g.fillText(`> “${p}”`, 40, 280, 560);
     } else {
       g.fillText(this.data.tag.toUpperCase(), 40, 280, 560);
     }
     g.fillStyle = accent;
     g.font = '600 30px ui-monospace, Consolas, monospace';
     const blink = Math.floor(t * 2) % 2 === 0;
-    g.fillText(ok ? '■ ACTIVÉE ✓' : (blink ? '▶ ACTIVER  [E]' : '  ACTIVER  [E]'), 40, 370);
+    g.fillText(ok ? '■ ACTIVATED ✓' : (blink ? '▶ ACTIVATE  [E]' : '  ACTIVATE  [E]'), 40, 370);
     this.tex.needsUpdate = true;
   }
 

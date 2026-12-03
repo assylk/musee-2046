@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; }
   opacity: 0;
   pointer-events: none;
 }
-#flash { background: radial-gradient(circle, #ffffff 0%, #bff6ff 45%, #38d9f5 100%); }
+#flash { background: radial-gradient(circle, #ffffff 0%, #fff4d6 45%, #fbbf24 100%); } /* white-gold warp */
 #fade { background: #000; }
 
 kbd {
@@ -273,6 +273,7 @@ body.touch #mouse-hint { display: none; }
   user-select: text;
 }
 #card.open { display: block; }
+.card-img { display: block; width: 100%; max-height: 38vh; object-fit: cover; border-radius: 10px; margin-bottom: 1.1rem; }
 .card-year { font: 600 0.9rem var(--mono); letter-spacing: 0.25em; color: var(--room); }
 .card-tag { display: inline-block; margin-top: 0.6rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--room); font-size: 0.75rem; color: var(--room); }
 .card-tag:empty { display: none; }

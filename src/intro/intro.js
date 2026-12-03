@@ -218,7 +218,7 @@ export function createIntro() {
       gsap.set([skipButton, bar?.parentElement].filter(Boolean), { autoAlpha: 0 });
       gsap.fromTo([canvas, root], { opacity: 0 }, { opacity: 1, duration: quality.reducedMotion ? 0.2 : 1.6, ease: 'power2.out' });
       gsap.fromTo(root.querySelectorAll('.intro__eyebrow, h1, .intro__status, .intro__actions'), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.15, delay: 0.5 });
-      status.textContent = 'Transmission stabilisée. Prêt pour la visite.';
+      status.textContent = 'Transmission stabilized. Ready for the tour.';
       startButton.disabled = false;
       setTimeout(() => startButton.focus(), 600);
 

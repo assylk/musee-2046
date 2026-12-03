@@ -1,2 +1,8 @@
 node_modules
 dist
+
+# secrets (INWORLD_API_KEY etc.)
+.env
+.env.local
+.env.*.local
+.vercel

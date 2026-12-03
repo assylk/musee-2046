@@ -1,8 +1,8 @@
 [
   {
     "id": "sante",
-    "title": "Santé et médecine",
-    "subtitle": "Réparer le vivant sans jamais oublier l’humain.",
+    "title": "Health and medicine",
+    "subtitle": "Repairing life without ever forgetting the human.",
     "mood": {
       "accent": "#4cff8a",
       "accent2": "#ffffff",
@@ -17,25 +17,25 @@
     "items": [
       {
         "year": 2029,
-        "title": "Bio-imprimante vasculaire",
-        "text": "Elle imprime des vaisseaux vivants adaptés à chaque patient. Les greffes deviennent plus rapides et plus sûres."
+        "title": "Vascular bio-printer",
+        "text": "It prints living blood vessels tailored to each patient. Transplants become faster and safer."
       },
       {
         "year": 2036,
-        "title": "Nanoclinique circulante",
-        "text": "Des nanocapteurs repèrent les maladies avant les premiers symptômes. Ils transmettent ensuite un diagnostic au médecin."
+        "title": "Circulating nanoclinic",
+        "text": "Nanosensors spot diseases before the first symptoms, then send a diagnosis to the doctor."
       },
       {
         "year": 2044,
-        "title": "Mémoire immunitaire synthétique",
-        "text": "Un implant entraîne temporairement les défenses du corps. Il protège les populations lors de nouvelles épidémies."
+        "title": "Synthetic immune memory",
+        "text": "An implant temporarily trains the body’s defenses, protecting whole populations during new epidemics."
       }
     ]
   },
   {
     "id": "energie",
-    "title": "Énergie et climat",
-    "subtitle": "Partager une énergie propre dans un monde redevenu respirable.",
+    "title": "Energy and climate",
+    "subtitle": "Sharing clean energy in a world that can breathe again.",
     "mood": {
       "accent": "#ffb347",
       "accent2": "#fff2d6",
@@ -50,25 +50,25 @@
     "items": [
       {
         "year": 2028,
-        "title": "Peinture solaire organique",
-        "text": "Une fine couche transforme les façades en centrales électriques. Les bâtiments produisent plus d’énergie qu’ils n’en consomment."
+        "title": "Organic solar paint",
+        "text": "A thin coat turns building fronts into power plants. Buildings produce more energy than they use."
       },
       {
         "year": 2038,
-        "title": "Récif capteur de carbone",
-        "text": "Des structures minérales capturent le carbone dissous dans l’océan. Elles offrent aussi un nouvel habitat aux espèces marines."
+        "title": "Carbon-capturing reef",
+        "text": "Mineral structures capture carbon dissolved in the ocean, and give marine species a new habitat."
       },
       {
         "year": 2046,
-        "title": "Réseau climatique solidaire",
-        "text": "Les villes échangent automatiquement leurs surplus d’énergie renouvelable. Chaque quartier participe à stabiliser le climat."
+        "title": "Shared climate grid",
+        "text": "Cities automatically trade their surplus renewable energy. Every neighborhood helps stabilize the climate."
       }
     ]
   },
   {
     "id": "espace-ia",
-    "title": "Espace et IA",
-    "subtitle": "Explorer l’inconnu avec des intelligences conçues pour coopérer.",
+    "title": "Space and AI",
+    "subtitle": "Exploring the unknown with intelligences built to cooperate.",
     "mood": {
       "accent": "#43dfff",
       "accent2": "#e8fbff",
@@ -83,18 +83,18 @@
     "items": [
       {
         "year": 2030,
-        "title": "Traducteur interespèces",
-        "text": "Une IA reconnaît les motifs complexes des communications animales. Elle nous apprend à écouter les autres formes d’intelligence."
+        "title": "Interspecies translator",
+        "text": "An AI recognizes the complex patterns of animal communication, teaching us to listen to other minds."
       },
       {
         "year": 2040,
-        "title": "Voilier magnétique solaire",
-        "text": "Une voile invisible s’appuie sur le vent solaire pour accélérer. Les sondes atteignent les planètes lointaines sans carburant."
+        "title": "Solar magnetic sail",
+        "text": "An invisible sail rides the solar wind to accelerate. Probes reach distant planets without fuel."
       },
       {
         "year": 2045,
-        "title": "Observatoire de matière sombre",
-        "text": "Un essaim de satellites cartographie la trame cachée de l’Univers. Ses données sont ouvertes à toutes les écoles du monde."
+        "title": "Dark matter observatory",
+        "text": "A swarm of satellites maps the hidden fabric of the Universe. Its data is open to every school on Earth."
       }
     ]
   }

@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Musée 2046 — Les Réussites de l'Humanité</title>
-    <meta name="description" content="Nuit de l'Info 2026 : traversez le Musée des Réussites de l'Humanité, de 2046 à 2006." />
+    <title>Museum of Human Achievements — 2046</title>
+    <meta name="description" content="Nuit de l'Info 2026: walk backward through the Museum of Human Achievements, from 2046 to 2006." />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- Vue WebGL (filtre de synchronisation appliqué en CSS) -->
-    <canvas id="webgl" aria-label="Vue 3D du musée"></canvas>
+    <!-- WebGL view (the temporal sync filter is applied in CSS) -->
+    <canvas id="webgl" aria-label="3D view of the museum"></canvas>
     <div id="interference" aria-hidden="true"></div>
 
     <!-- ===================== ENTRANCE (procedural museum flight) ===================== -->
@@ -17,51 +17,52 @@
     <div class="film-grain" aria-hidden="true" hidden></div>
     <main id="museum-intro" class="intro" tabindex="-1" hidden>
       <div class="intro__title">
-        <p class="intro__eyebrow">Transmission reçue · 2046</p>
-        <h1>Musée des réussites de l’Humanité</h1>
+        <p class="intro__eyebrow">Transmission received · 2046</p>
+        <h1>Museum of Human Achievements</h1>
       </div>
-      <p class="intro__status" aria-live="polite">Initialisation de la visite…</p>
+      <p class="intro__status" aria-live="polite">Initializing the tour…</p>
       <div class="intro__title intro__actions">
-        <button id="start-tour" type="button">Commencer la visite</button>
-        <span>Entrée pour commencer · Molette ou ↑ ↓ pendant le vol</span>
+        <button id="start-tour" type="button">Begin the tour</button>
+        <span>Enter to begin · Scroll or ↑ ↓ during the flight</span>
       </div>
     </main>
     <div class="intro-bar" aria-hidden="true"><div id="intro-progress"></div></div>
-    <button id="intro-skip" type="button" class="chip">Passer l’introduction <kbd>Espace</kbd></button>
+    <button id="intro-skip" type="button" class="chip">Skip intro <kbd>Space</kbd></button>
     <div id="flash" aria-hidden="true"></div>
     <div id="fade" aria-hidden="true"></div>
 
     <!-- ===================== HUD ===================== -->
     <div id="hud" aria-live="polite">
       <div id="topbar">
-        <button id="btn-tour" class="chip" aria-controls="tour"><span aria-hidden="true">☰</span> Visite guidée <kbd>V</kbd></button>
-        <button id="btn-sound" class="chip" aria-pressed="true"><span id="sound-icon" aria-hidden="true">🔊</span> Son <kbd>M</kbd></button>
+        <button id="btn-tour" class="chip" aria-controls="tour"><span aria-hidden="true">☰</span> Guided tour <kbd>V</kbd></button>
+        <button id="btn-sound" class="chip" aria-pressed="true"><span id="sound-icon" aria-hidden="true">🔊</span> Sound <kbd>M</kbd></button>
       </div>
       <div id="chrono">
         <div id="chrono-years">2046</div>
         <div id="chrono-title"></div>
         <div id="chrono-count"></div>
       </div>
-      <div id="sync" role="meter" aria-label="Synchronisation temporelle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="sync-label">SYNCHRONISATION TEMPORELLE <span id="sync-value">0%</span></div>
+      <div id="sync" role="meter" aria-label="Temporal sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="sync-label">TEMPORAL SYNC <span id="sync-value">0%</span></div>
         <div class="sync-bar"><div id="sync-fill"></div></div>
       </div>
     </div>
     <div id="crosshair" aria-hidden="true"></div>
     <div id="prompt" aria-hidden="true"></div>
     <div id="controls-hint"></div>
-    <div id="mouse-hint">Cliquez pour piloter à la souris · Échap pour libérer</div>
+    <div id="mouse-hint">Click to steer with the mouse · Esc to release</div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="room-title" aria-hidden="true"></div>
 
-    <!-- Sous-titres de MNÉMO -->
+    <!-- MNÉMO subtitles -->
     <div id="subtitles" role="status" aria-live="polite">
       <span class="sub-who">MNÉMO</span>
       <p class="sub-text"></p>
     </div>
 
-    <!-- Cartel d'exposition (HTML pur, lisible par les lecteurs d'écran) -->
+    <!-- Exhibit plaque (semantic HTML, screen-reader friendly) -->
     <div id="card" role="dialog" aria-modal="true" aria-labelledby="card-title">
+      <img class="card-img" alt="" hidden />
       <p class="card-year"></p>
       <p class="card-tag"></p>
       <h2 class="card-title" id="card-title"></h2>
@@ -70,33 +71,33 @@
       <p class="card-close"></p>
     </div>
 
-    <!-- Visite guidée rapide -->
-    <aside id="tour" aria-label="Visite guidée rapide" aria-hidden="true">
+    <!-- Quick guided tour -->
+    <aside id="tour" aria-label="Quick guided tour" aria-hidden="true">
       <header>
-        <h2>Visite guidée rapide</h2>
-        <button id="tour-close" class="chip" aria-label="Fermer la visite guidée">✕</button>
+        <h2>Quick guided tour</h2>
+        <button id="tour-close" class="chip" aria-label="Close the guided tour">✕</button>
       </header>
-      <p class="tour-intro">Téléportez-vous dans une salle ou lisez directement ses cartels.</p>
+      <p class="tour-intro">Jump straight to any room, or read its plaques without walking.</p>
       <ol id="tour-list"></ol>
     </aside>
 
     <!-- ===================== PROLOGUE ===================== -->
     <section id="prologue" aria-label="Prologue">
       <div class="terminal">
-        <p class="term-head">TERMINAL // IA-INCONNUE v0.9 — 03.12.2026 16:39</p>
+        <p class="term-head">TERMINAL // UNKNOWN-AI v0.9 — 12.03.2026 16:39</p>
         <form id="term-form" autocomplete="off">
-          <label for="term-input" class="term-label">Posez une question à l'inconnu...</label>
+          <label for="term-input" class="term-label">Ask a question into the unknown...</label>
           <div class="term-row">
             <span class="term-caret">&gt;</span>
-            <input id="term-input" type="text" maxlength="140" spellcheck="false" placeholder=" " aria-label="Votre question" />
+            <input id="term-input" type="text" maxlength="140" spellcheck="false" placeholder=" " aria-label="Your question" />
             <span class="term-cursor" aria-hidden="true"></span>
           </div>
-          <p class="term-hint">Appuyez sur Entrée</p>
+          <p class="term-hint">Press Enter</p>
         </form>
         <div id="term-script" aria-live="polite"></div>
-        <button id="enter" disabled>[ ENTRER DANS LE SANCTUAIRE ]</button>
-        <p id="load-status" class="term-hint">Chargement du sanctuaire…</p>
-        <p class="term-controls">ZQSD / WASD ou flèches : se déplacer · Souris (optionnelle) : regarder · E : examiner · V : visite guidée</p>
+        <button id="enter" disabled>[ ENTER THE SANCTUARY ]</button>
+        <p id="load-status" class="term-hint">Loading the sanctuary…</p>
+        <p class="term-controls">WASD / ZQSD or arrows: move · Mouse (optional): look · E: examine · V: guided tour</p>
       </div>
     </section>
 
@@ -107,21 +108,21 @@
         <div id="finale-lines" aria-live="polite"></div>
         <div id="finale-cta">
           <div class="cta-row">
-            <button id="btn-timeline">[ REVOIR LA CHRONOLOGIE (MODE LISTE) ]</button>
-            <button id="btn-restart">[ RECOMMENCER LE VOYAGE ]</button>
+            <button id="btn-timeline">[ REVIEW FULL TIMELINE (LIST VIEW) ]</button>
+            <button id="btn-restart">[ JOURNEY AGAIN ]</button>
           </div>
-          <p class="legal">Expositions fictives imaginées pour la Nuit de l'Info 2026 — Tout reste à construire.</p>
-          <p class="credits">Modèle 3D <em>Futuristic Smart Technology Exhibition Hall</em> (CGTrader) · Three.js · GSAP</p>
+          <p class="legal" id="credits-note"></p>
+          <p class="credits">3D model <em>Futuristic Smart Technology Exhibition Hall</em> (CGTrader) · Three.js · GSAP</p>
         </div>
       </div>
     </section>
 
-    <!-- Chronologie (mode liste) -->
-    <section id="timeline" aria-label="Chronologie 2006 — 2046">
+    <!-- Timeline (list view) -->
+    <section id="timeline" aria-label="Timeline 2006 — 2046">
       <div class="timeline-inner">
         <header>
-          <h2>Chronologie 2006 — 2046</h2>
-          <button id="timeline-close" class="chip" aria-label="Fermer la chronologie">✕</button>
+          <h2>Timeline 2006 — 2046</h2>
+          <button id="timeline-close" class="chip" aria-label="Close the timeline">✕</button>
         </header>
         <ol id="timeline-list"></ol>
       </div>

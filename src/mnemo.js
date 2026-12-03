@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
+import { MnemoVoice } from './voice.js';
 
 // MNÉMO — the museum's guide. A translucent blue-white hologram (scanlines,
 // slow levitation) in the Stabilisation Chamber, and a floating orb in every
@@ -158,15 +159,18 @@ export class Narrator {
     this.voiceOn = true;
     this.speaker = null; // object with a .talk property (0..1) animated while speaking
     this._token = 0;
-    this.voice = null;
-    const pick = () => {
-      const voices = speechSynthesis?.getVoices?.() ?? [];
-      this.voice = voices.find((v) => /^fr(-|_)FR/i.test(v.lang)) ?? voices.find((v) => /^fr/i.test(v.lang)) ?? null;
-    };
-    if ('speechSynthesis' in window) {
-      pick();
-      speechSynthesis.addEventListener?.('voiceschanged', pick);
-    }
+    // custom Inworld voice via /api/tts, browser speech synthesis as fallback
+    this.voice = new MnemoVoice();
+  }
+
+  /** Speak a line without subtitles (finale). Resolves when done. */
+  speak(line) {
+    return this.voiceOn ? this.voice.speak(line) : Promise.resolve();
+  }
+
+  /** Fetch upcoming lines ahead of time so they play without delay. */
+  prefetch(lines) {
+    if (this.voiceOn) this.voice.prefetch(lines);
   }
 
   /** Queue lines; resolves when they've all been shown. Replaces anything pending. */
@@ -181,7 +185,7 @@ export class Narrator {
   stop() {
     this._token++;
     this.queue = [];
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    this.voice.stop();
     gsap.killTweensOf(this.el);
     gsap.to(this.el, { opacity: 0, duration: 0.3 });
     if (this.speaker) this.speaker.talk = 0;
@@ -204,17 +208,11 @@ export class Narrator {
       gsap.to(this.el, { opacity: 1, duration: 0.3 });
       if (this.speaker) gsap.to(this.speaker, { talk: 1, duration: 0.3 });
 
-      let spoken = !this.voiceOn || !('speechSynthesis' in window);
+      let spoken = !this.voiceOn;
       if (!spoken) {
-        const u = new SpeechSynthesisUtterance(line);
-        u.lang = 'fr-FR';
-        if (this.voice) u.voice = this.voice;
-        u.rate = 1.0;
-        u.pitch = 0.8;
-        u.onend = u.onerror = () => { spoken = true; };
-        speechSynthesis.speak(u);
-        // some browsers never fire onend without user voices: give up after a while
-        setTimeout(() => { spoken = true; }, line.length * 90 + 4000);
+        this.voice.speak(line).then(() => { spoken = true; });
+        // never hold the subtitles hostage to a stalled audio stream
+        setTimeout(() => { spoken = true; }, line.length * 110 + 8000);
       }
 
       const typed = { n: 0 };
