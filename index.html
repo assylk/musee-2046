@@ -11,6 +11,23 @@
     <!-- Vue WebGL (filtre de synchronisation appliqué en CSS) -->
     <canvas id="webgl" aria-label="Vue 3D du musée"></canvas>
     <div id="interference" aria-hidden="true"></div>
+
+    <!-- ===================== ENTRANCE (procedural museum flight) ===================== -->
+    <canvas id="intro-webgl" aria-hidden="true" hidden></canvas>
+    <div class="film-grain" aria-hidden="true" hidden></div>
+    <main id="museum-intro" class="intro" tabindex="-1" hidden>
+      <div class="intro__title">
+        <p class="intro__eyebrow">Transmission reçue · 2046</p>
+        <h1>Musée des réussites de l’Humanité</h1>
+      </div>
+      <p class="intro__status" aria-live="polite">Initialisation de la visite…</p>
+      <div class="intro__title intro__actions">
+        <button id="start-tour" type="button">Commencer la visite</button>
+        <span>Entrée pour commencer · Molette ou ↑ ↓ pendant le vol</span>
+      </div>
+    </main>
+    <div class="intro-bar" aria-hidden="true"><div id="intro-progress"></div></div>
+    <button id="intro-skip" type="button" class="chip">Passer l’introduction <kbd>Espace</kbd></button>
     <div id="flash" aria-hidden="true"></div>
     <div id="fade" aria-hidden="true"></div>
 

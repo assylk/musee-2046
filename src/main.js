@@ -9,6 +9,7 @@ import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
 import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
+import { createIntro } from './intro/intro.js';
 
 // Musée 2046 — see SCENARIO.md.
 // Prologue (terminal 2026) → Salle 0, Chambre de Stabilisation (4 bornes) →
@@ -562,7 +563,8 @@ const ui = {
 const narrator = new Narrator($('subtitles'));
 
 const state = {
-  started: false, // past the prologue
+  started: false, // spawned in the museum
+  inIntro: false, // entrance flight playing (our renderer is paused)
   ready: false, // 3D loaded
   room: 0,
   transitioning: false,
@@ -1029,14 +1031,33 @@ ui.termForm.addEventListener('submit', async (e) => {
   ui.enter.focus();
 });
 
-ui.enter.addEventListener('click', () => {
-  if (state.started || !state.ready) return;
+// Entrance: prologue → title screen + flight through the procedural museum
+// (src/intro) → white flash → spawn, blurred, in the Stabilisation Chamber.
+const intro = createIntro();
+const INTRO_SOUND = { notes: [73.4, 110, 146.8, 220], wave: 'sine', cutoff: 1400, noise: 0.03, noiseFreq: 1800, pulse: 0 };
+
+ui.enter.addEventListener('click', async () => {
+  if (state.started || state.inIntro || !state.ready) return;
+  state.inIntro = true;
+  ui.enter.blur();
+  audio.ambience(INTRO_SOUND);
+  const introDone = intro.play();
+  gsap.to(ui.prologue, { opacity: 0, duration: REDUCED_MOTION ? 0.3 : 1.2, ease: 'power2.inOut', onComplete: () => { ui.prologue.style.display = 'none'; } });
+
+  await introDone;
+  audio.warp(1.0);
+  await gsap.to(ui.flash, { opacity: 1, duration: REDUCED_MOTION ? 0.2 : 0.7, ease: 'power2.in' });
+  intro.dispose();
+  state.inIntro = false;
+  spawnInMuseum();
+  gsap.to(ui.flash, { opacity: 0, duration: REDUCED_MOTION ? 0.4 : 1.8, ease: 'power2.out', delay: 0.2 });
+});
+
+function spawnInMuseum() {
   state.started = true;
   player.enabled = true;
-  player.lock();
-  ui.enter.blur();
+  player.lock(); // works if the user just clicked / pressed a key; otherwise "click to steer" hint
   audio.ambience(rooms[0].data.sound);
-  gsap.to(ui.prologue, { opacity: 0, duration: REDUCED_MOTION ? 0.3 : 1.4, ease: 'power2.inOut', onComplete: () => { ui.prologue.style.display = 'none'; } });
   gsap.to(ui.hud, { opacity: 1, duration: 1, delay: 0.8 });
   ui.crosshair.classList.add('on');
   enterRoom(0, 'entry');
@@ -1045,7 +1066,7 @@ ui.enter.addEventListener('click', () => {
   gsap.fromTo(ui.controlsHint, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 1.5 });
   gsap.to(ui.controlsHint, { opacity: 0, duration: 0.8, delay: 11 });
   updateMouseHint();
-});
+}
 
 // ---------------------------------------------------------------------------
 // Finale: return warp to 3 December 2026
@@ -1118,6 +1139,7 @@ let lastTime = performance.now();
 let elapsed = 0;
 
 function tick(timestamp = performance.now()) {
+  if (state.inIntro) { lastTime = timestamp; return; } // the intro has the GPU
   const dt = Math.min(Math.max((timestamp - lastTime) / 1000, 0), 0.1);
   lastTime = timestamp;
   elapsed += dt;
