@@ -15,16 +15,8 @@
     <!-- ===================== ENTRANCE (procedural museum flight) ===================== -->
     <canvas id="intro-webgl" aria-hidden="true" hidden></canvas>
     <div class="film-grain" aria-hidden="true" hidden></div>
-    <main id="museum-intro" class="intro" tabindex="-1" hidden>
-      <div class="intro__title">
-        <p class="intro__eyebrow">Transmission received · 2046</p>
-        <h1>Museum of Human Achievements</h1>
-      </div>
-      <p class="intro__status" aria-live="polite">Initializing the tour…</p>
-      <div class="intro__title intro__actions">
-        <button id="start-tour" type="button">Begin the tour</button>
-        <span>Enter to begin · Scroll or ↑ ↓ during the flight</span>
-      </div>
+    <main id="museum-intro" class="intro" tabindex="-1" aria-label="Museum entrance" hidden>
+      <p class="intro__status" aria-live="polite">Scroll, swipe or use ↑ ↓ to enter</p>
     </main>
     <div class="intro-bar" aria-hidden="true"><div id="intro-progress"></div></div>
     <button id="intro-skip" type="button" class="chip">Skip intro <kbd>Space</kbd></button>
