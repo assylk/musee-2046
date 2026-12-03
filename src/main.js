@@ -10,6 +10,7 @@ import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
 import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
+import { createEntranceSound } from './intro/entranceSound.js';
 
 // Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
 // Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
@@ -1038,6 +1039,7 @@ ui.termForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   state.prompt = ui.termInput.value.trim() || '…';
   audio.init(); // user gesture: we may now play sound
+  entranceSound.preload(); // decode the entrance samples while the prologue types
   narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint]); // MNÉMO's voice, ready for the spawn
   ui.termForm.hidden = true;
   rooms[0]?.exhibits[0]?.setPrompt?.(state.prompt);
@@ -1064,7 +1066,8 @@ ui.termForm.addEventListener('submit', async (e) => {
 
 // Entrance: prologue → title screen + flight through the procedural museum
 // (src/intro) → white flash → spawn, blurred, in the Stabilisation Chamber.
-const intro = createIntro();
+const entranceSound = createEntranceSound(audio);
+const intro = createIntro({ sound: entranceSound });
 const INTRO_SOUND = { notes: [73.4, 110, 146.8, 220], wave: 'sine', cutoff: 1400, noise: 0.03, noiseFreq: 1800, pulse: 0 };
 
 ui.enter.addEventListener('click', async () => {

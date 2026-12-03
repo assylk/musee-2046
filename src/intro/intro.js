@@ -51,7 +51,7 @@ function createRenderPipeline(renderer, scene, camera) {
   };
 }
 
-export function createIntro() {
+export function createIntro({ sound = null } = {}) {
   const root = document.querySelector('#museum-intro');
   const canvas = document.querySelector('#intro-webgl');
   const grain = document.querySelector('.film-grain');
@@ -64,6 +64,7 @@ export function createIntro() {
   let flight = null;
   let finish = null;
   let touchY = null;
+  let gatePassed = false;
   const rail = { progress: 0, activeIndex: -1 };
 
   // ---------------------------------------------------------------- scene
@@ -112,6 +113,10 @@ export function createIntro() {
   // ---------------------------------------------------------------- rail
   const startZ = 8.5;
   const endZ = -(roomConfigs.length - 1) * ROOM_SPACING - 8.5;
+  const GATE_Z = -0.5; // the doorway plane the camera flies through
+  const GATE_PULL = 0.1; // progress gained while crossing (≈3× local speed)
+  const GATE_PULL_LEAD = 0.05; // progress before the arch where the pull starts
+  const GATE_PULL_TAIL = 0.03; // progress after it, where the pull ends
   const cA = new THREE.Color();
   const cB = new THREE.Color();
   const clampRoom = (v) => THREE.MathUtils.clamp(v, 0, roomConfigs.length - 1);
@@ -128,11 +133,25 @@ export function createIntro() {
     // Start on the centerline so both return walls frame the doorway equally.
     // Pull back in portrait so the flanks of the star chart also fit.
     const portraitSetback = Math.max(0, 1 / camera.aspect - 1) * 3;
-    camera.position.z = THREE.MathUtils.lerp(startZ + Math.min(portraitSetback, 4), endZ, p);
+    const zStart = startZ + Math.min(portraitSetback, 4);
+    // A short pull through the threshold: the arch bay is crossed in roughly
+    // 0.3 s instead of the ~0.8 s the rail would otherwise spend there. The
+    // gained progress bleeds back over the rest of the flight, so the camera
+    // still reaches the last hall exactly when the tween ends.
+    const gateP = (zStart - GATE_Z) / (zStart - endZ);
+    const pull = THREE.MathUtils.smoothstep(p, gateP - GATE_PULL_LEAD, gateP + GATE_PULL_TAIL);
+    const settle = THREE.MathUtils.smoothstep(p, gateP + GATE_PULL_TAIL, 1);
+    const travel = THREE.MathUtils.clamp(p + GATE_PULL * (pull - settle), 0, 1);
+    camera.position.z = THREE.MathUtils.lerp(zStart, endZ, travel);
     const approach = THREE.MathUtils.smoothstep(camera.position.z, -1, 8.5);
     camera.position.x = quality.reducedMotion ? 0 : -0.38 * Math.sin(Math.PI * approach);
     camera.position.y = THREE.MathUtils.lerp(1.7, 2.05, Math.sin(p * Math.PI));
     camera.lookAt(0, camera.position.y + 0.12 + 0.36 * approach, camera.position.z - 6 - 3 * approach);
+
+    if (sound && !gatePassed && camera.position.z < -0.5) {
+      gatePassed = true;
+      sound.gate(); // the camera has crossed the arch
+    }
 
     scene.background.lerpColors(cA.set(lm.base), cB.set(um.base), mix);
     scene.fog.color.lerpColors(cA.set(lm.fog), cB.set(um.fog), mix);
@@ -231,6 +250,8 @@ export function createIntro() {
     if (flight || !running) return;
     gsap.to([skipButton, bar?.parentElement].filter(Boolean), { autoAlpha: 1, duration: 0.6, delay: 0.4 });
     const total = SECONDS_PER_ROOM * (roomConfigs.length - 1) + 3;
+    gatePassed = false;
+    sound?.start(total);
     flight = gsap.to(rail, {
       progress: 1,
       duration: quality.reducedMotion ? total * 0.6 : total,
@@ -252,6 +273,7 @@ export function createIntro() {
     play() {
       build();
       running = true;
+      gatePassed = false;
       timer.last = performance.now();
       root.hidden = false;
       canvas.hidden = false;
@@ -279,6 +301,7 @@ export function createIntro() {
     /** Free the intro's WebGL context and hide its DOM. */
     dispose() {
       running = false;
+      sound?.dispose();
       skipButton.removeEventListener('click', onSkipClick);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
