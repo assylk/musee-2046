@@ -1,0 +1,221 @@
+import * as THREE from 'three';
+
+// First-person player: WASD / arrows + mouse look (pointer lock) on desktop,
+// virtual joystick + drag-to-look on touch screens. Collision is done with
+// short horizontal raycasts against the current hall (see `colliders`).
+
+const EYE = 1.65;
+const RADIUS = 0.32;
+const WALK = 2.6; // m/s
+const RUN = 4.6;
+const RAY_HEIGHTS = [0.35, 1.0, 1.6];
+
+export class Player {
+  constructor(camera, dom) {
+    this.camera = camera;
+    this.dom = dom;
+    this.position = new THREE.Vector3(); // feet, world space
+    this.velocity = new THREE.Vector3();
+    this.yaw = 0;
+    this.pitch = 0;
+    this.enabled = false; // movement + look
+    this.locked = false; // pointer lock active
+    this.keys = new Set();
+    this.bob = 0;
+    this.colliders = [];
+    this.constrain = null; // (pos: Vector3) => void, called after collision
+    this.onInteract = null;
+    this.onLockChange = null;
+
+    this.touch = matchMedia('(pointer: coarse)').matches;
+    this.joy = new THREE.Vector2(); // touch joystick, -1..1
+
+    this._ray = new THREE.Raycaster();
+    this._ray.firstHitOnly = true; // three-mesh-bvh fast path
+    this._origin = new THREE.Vector3();
+    this._dir = new THREE.Vector3();
+    this._move = new THREE.Vector3();
+    this._fwd = new THREE.Vector3();
+    this._right = new THREE.Vector3();
+
+    this._bindKeyboard();
+    this._bindMouse();
+    if (this.touch) this._bindTouch();
+  }
+
+  // ------------------------------------------------------------------ input
+  _bindKeyboard() {
+    addEventListener('keydown', (e) => {
+      if (e.code === 'KeyE' || e.code === 'Enter') { this.onInteract?.(); return; }
+      this.keys.add(e.code);
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+  }
+
+  _bindMouse() {
+    document.addEventListener('pointerlockchange', () => {
+      this.locked = document.pointerLockElement === this.dom;
+      if (!this.locked) this.keys.clear();
+      this.onLockChange?.(this.locked);
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!this.locked || !this.enabled) return;
+      this.look(e.movementX * 0.0022, e.movementY * 0.0022);
+    });
+    this.dom.addEventListener('mousedown', (e) => {
+      if (this.touch || e.button !== 0) return;
+      if (this.locked) this.onInteract?.();
+    });
+  }
+
+  lock() {
+    if (this.touch) { this.onLockChange?.(true); return; }
+    // requestPointerLock returns a promise in modern browsers; ignore rejections
+    // (e.g. called too soon after the user pressed Esc).
+    try { this.dom.requestPointerLock()?.catch?.(() => {}); } catch { /* noop */ }
+  }
+
+  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+
+  look(dx, dy) {
+    this.yaw -= dx;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.3, 1.3);
+  }
+
+  _bindTouch() {
+    const joyEl = document.createElement('div');
+    joyEl.id = 'joystick';
+    joyEl.innerHTML = '<div id="joystick-knob"></div>';
+    document.body.append(joyEl);
+    const knob = joyEl.firstChild;
+    let joyId = null, lookId = null;
+    const joyOrigin = new THREE.Vector2();
+    const last = new THREE.Vector2();
+    let tapStart = 0, moved = 0;
+
+    this.dom.addEventListener('pointerdown', (e) => {
+      if (!this.enabled) return;
+      if (e.clientX < innerWidth * 0.45 && joyId === null) {
+        joyId = e.pointerId;
+        joyOrigin.set(e.clientX, e.clientY);
+        joyEl.style.left = `${e.clientX}px`;
+        joyEl.style.top = `${e.clientY}px`;
+        joyEl.classList.add('on');
+      } else if (lookId === null) {
+        lookId = e.pointerId;
+        last.set(e.clientX, e.clientY);
+        tapStart = performance.now();
+        moved = 0;
+      }
+    });
+    this.dom.addEventListener('pointermove', (e) => {
+      if (e.pointerId === joyId) {
+        const v = new THREE.Vector2(e.clientX, e.clientY).sub(joyOrigin);
+        if (v.length() > 50) v.setLength(50);
+        knob.style.transform = `translate(${v.x}px, ${v.y}px)`;
+        this.joy.set(v.x / 50, v.y / 50);
+      } else if (e.pointerId === lookId) {
+        const dx = e.clientX - last.x, dy = e.clientY - last.y;
+        moved += Math.abs(dx) + Math.abs(dy);
+        this.look(dx * 0.005, dy * 0.005);
+        last.set(e.clientX, e.clientY);
+      }
+    });
+    const end = (e) => {
+      if (e.pointerId === joyId) {
+        joyId = null;
+        this.joy.set(0, 0);
+        knob.style.transform = '';
+        joyEl.classList.remove('on');
+      } else if (e.pointerId === lookId) {
+        lookId = null;
+        if (moved < 12 && performance.now() - tapStart < 300) this.onInteract?.();
+      }
+    };
+    this.dom.addEventListener('pointerup', end);
+    this.dom.addEventListener('pointercancel', end);
+  }
+
+  // --------------------------------------------------------------- movement
+  teleport(pos, yaw) {
+    this.position.copy(pos);
+    this.velocity.set(0, 0, 0);
+    this.yaw = yaw;
+    this.pitch = 0;
+    this.applyCamera();
+  }
+
+  /** Direction the camera faces, flattened to the floor. */
+  forward(target = new THREE.Vector3()) {
+    return target.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+  }
+
+  update(dt) {
+    const k = this.keys;
+    let fx = 0, fz = 0;
+    if (this.enabled) {
+      if (k.has('KeyW') || k.has('ArrowUp') || k.has('KeyZ')) fz += 1; // Z for AZERTY
+      if (k.has('KeyS') || k.has('ArrowDown')) fz -= 1;
+      if (k.has('KeyD') || k.has('ArrowRight')) fx += 1;
+      if (k.has('KeyA') || k.has('ArrowLeft') || k.has('KeyQ')) fx -= 1; // Q for AZERTY
+      fx += this.joy.x;
+      fz -= this.joy.y;
+    }
+    const len = Math.hypot(fx, fz);
+    if (len > 1) { fx /= len; fz /= len; }
+    const speed = k.has('ShiftLeft') || k.has('ShiftRight') ? RUN : WALK;
+
+    this.forward(this._fwd);
+    this._right.set(-this._fwd.z, 0, this._fwd.x);
+    const target = this._move.set(0, 0, 0)
+      .addScaledVector(this._fwd, fz * speed)
+      .addScaledVector(this._right, fx * speed);
+    // Smooth acceleration / braking
+    this.velocity.lerp(target, 1 - Math.exp(-dt * (len > 0 ? 10 : 8)));
+
+    this._step('x', this.velocity.x * dt);
+    this._step('z', this.velocity.z * dt);
+    this.constrain?.(this.position);
+
+    const v = Math.hypot(this.velocity.x, this.velocity.z);
+    this.bob += v * dt * 2.4;
+    this.bobAmount = THREE.MathUtils.lerp(this.bobAmount ?? 0, Math.min(v / WALK, 1.4), 1 - Math.exp(-dt * 6));
+    this.applyCamera();
+  }
+
+  /** Move along one axis, stopping RADIUS short of anything hit. */
+  _step(axis, d) {
+    if (!d) return;
+    const sign = Math.sign(d);
+    this._dir.set(axis === 'x' ? sign : 0, 0, axis === 'z' ? sign : 0);
+    let allowed = Math.abs(d);
+    if (this.colliders.length) {
+      this._ray.far = allowed + RADIUS;
+      for (const h of RAY_HEIGHTS) {
+        // Three parallel rays (centre and both shoulders) so we don't clip corners.
+        for (const side of [-1, 0, 1]) {
+          this._origin.set(this.position.x, this.position.y + h, this.position.z);
+          if (side) {
+            if (axis === 'x') this._origin.z += side * RADIUS * 0.8;
+            else this._origin.x += side * RADIUS * 0.8;
+          }
+          this._ray.set(this._origin, this._dir);
+          const hit = this._ray.intersectObjects(this.colliders, false)[0];
+          if (hit) allowed = Math.min(allowed, Math.max(0, hit.distance - RADIUS));
+        }
+      }
+    }
+    this.position[axis] += sign * allowed;
+  }
+
+  applyCamera() {
+    const b = this.bobAmount ?? 0;
+    this.camera.position.set(
+      this.position.x,
+      this.position.y + EYE + Math.sin(this.bob * 2) * 0.035 * b,
+      this.position.z,
+    );
+    this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.bob) * 0.006 * b, 'YXZ');
+  }
+}
