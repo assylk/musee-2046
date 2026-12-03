@@ -1,0 +1,101 @@
+[
+  {
+    "id": "sante",
+    "title": "Santé et médecine",
+    "subtitle": "Réparer le vivant sans jamais oublier l’humain.",
+    "mood": {
+      "accent": "#4cff8a",
+      "accent2": "#ffffff",
+      "base": "#04070d",
+      "fog": "#050a0c",
+      "fogDensity": 0.035,
+      "height": 6,
+      "bloom": 0.9,
+      "particles": 340,
+      "hero": "torusKnot"
+    },
+    "items": [
+      {
+        "year": 2029,
+        "title": "Bio-imprimante vasculaire",
+        "text": "Elle imprime des vaisseaux vivants adaptés à chaque patient. Les greffes deviennent plus rapides et plus sûres."
+      },
+      {
+        "year": 2036,
+        "title": "Nanoclinique circulante",
+        "text": "Des nanocapteurs repèrent les maladies avant les premiers symptômes. Ils transmettent ensuite un diagnostic au médecin."
+      },
+      {
+        "year": 2044,
+        "title": "Mémoire immunitaire synthétique",
+        "text": "Un implant entraîne temporairement les défenses du corps. Il protège les populations lors de nouvelles épidémies."
+      }
+    ]
+  },
+  {
+    "id": "energie",
+    "title": "Énergie et climat",
+    "subtitle": "Partager une énergie propre dans un monde redevenu respirable.",
+    "mood": {
+      "accent": "#ffb347",
+      "accent2": "#fff2d6",
+      "base": "#0b0703",
+      "fog": "#140b04",
+      "fogDensity": 0.018,
+      "height": 8,
+      "bloom": 0.72,
+      "particles": 220,
+      "hero": "sphere"
+    },
+    "items": [
+      {
+        "year": 2028,
+        "title": "Peinture solaire organique",
+        "text": "Une fine couche transforme les façades en centrales électriques. Les bâtiments produisent plus d’énergie qu’ils n’en consomment."
+      },
+      {
+        "year": 2038,
+        "title": "Récif capteur de carbone",
+        "text": "Des structures minérales capturent le carbone dissous dans l’océan. Elles offrent aussi un nouvel habitat aux espèces marines."
+      },
+      {
+        "year": 2046,
+        "title": "Réseau climatique solidaire",
+        "text": "Les villes échangent automatiquement leurs surplus d’énergie renouvelable. Chaque quartier participe à stabiliser le climat."
+      }
+    ]
+  },
+  {
+    "id": "espace-ia",
+    "title": "Espace et IA",
+    "subtitle": "Explorer l’inconnu avec des intelligences conçues pour coopérer.",
+    "mood": {
+      "accent": "#43dfff",
+      "accent2": "#e8fbff",
+      "base": "#020308",
+      "fog": "#00030a",
+      "fogDensity": 0.052,
+      "height": 7,
+      "bloom": 1.05,
+      "particles": 500,
+      "hero": "icosahedron"
+    },
+    "items": [
+      {
+        "year": 2030,
+        "title": "Traducteur interespèces",
+        "text": "Une IA reconnaît les motifs complexes des communications animales. Elle nous apprend à écouter les autres formes d’intelligence."
+      },
+      {
+        "year": 2040,
+        "title": "Voilier magnétique solaire",
+        "text": "Une voile invisible s’appuie sur le vent solaire pour accélérer. Les sondes atteignent les planètes lointaines sans carburant."
+      },
+      {
+        "year": 2045,
+        "title": "Observatoire de matière sombre",
+        "text": "Un essaim de satellites cartographie la trame cachée de l’Univers. Ses données sont ouvertes à toutes les écoles du monde."
+      }
+    ]
+  }
+]

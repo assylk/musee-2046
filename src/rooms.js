@@ -1,121 +1,458 @@
-// Content and look for each of the five halls.
-// Halls 1–3 are historical; halls 4–5 are written from the museum's 2046 vantage point.
-// (Room spacing is computed from hall.glb's length in main.js.)
-//
-// Each hall has:
-//   items    – lines shown on the big wall screen (they light up as you approach)
-//   exhibits – four pedestals; walk up to one and press E (or tap) to examine it.
-//              `icon` picks the hologram shape (see HOLOGRAMS in exhibits.js).
+import * as THREE from 'three';
 
-export const ROOMS = [
-  {
-    years: '2006 – 2013',
-    title: 'The Connected Pocket',
-    light: 0x7fb8ff,
-    fog: { color: 0x0b1424, density: 0.045 },
-    items: [
-      '2007 · The smartphone goes mainstream',
-      '2008 · Large Hadron Collider switches on',
-      '2012 · Higgs boson discovered',
-      '2012 · CRISPR-Cas9 gene editing described',
-    ],
-    exhibits: [
-      { year: '2007', title: 'The smartphone', icon: 'phone',
-        text: 'A phone, a camera, a map and the whole web fit into one pocket. Within a decade, most of humanity was online.' },
-      { year: '2008', title: 'Large Hadron Collider', icon: 'ring',
-        text: 'A 27 km ring under the French–Swiss border starts smashing protons together to probe the smallest pieces of matter.' },
-      { year: '2012', title: 'The Higgs boson', icon: 'atom',
-        text: 'Physicists find the particle that explains why other particles have mass, nearly fifty years after it was predicted.' },
-      { year: '2012', title: 'CRISPR-Cas9', icon: 'dna',
-        text: 'A bacterial defence system becomes a precise tool for editing DNA, opening the door to new medicines.' },
-    ],
-  },
-  {
-    years: '2014 – 2021',
-    title: 'Listening to the Universe',
-    light: 0xb48cff,
-    fog: { color: 0x150c24, density: 0.05 },
-    items: [
-      '2015 · Gravitational waves detected',
-      '2015 · Reusable orbital rocket lands',
-      '2019 · First image of a black hole',
-      '2020 · mRNA vaccines · AlphaFold',
-    ],
-    exhibits: [
-      { year: '2015', title: 'Gravitational waves', icon: 'wave',
-        text: 'Two black holes merge 1.3 billion light-years away, and LIGO feels space itself ripple, as Einstein predicted.' },
-      { year: '2015', title: 'A rocket lands itself', icon: 'rocket',
-        text: 'An orbital booster flies back and lands upright. Reusable rockets make reaching space far cheaper.' },
-      { year: '2019', title: 'A black hole, seen', icon: 'blackhole',
-        text: 'Eight telescopes across the planet act as one Earth-sized dish to photograph the shadow of a black hole in M87.' },
-      { year: '2020', title: 'mRNA vaccines & AlphaFold', icon: 'protein',
-        text: 'Vaccines are designed in days, and an AI predicts how proteins fold, solving a fifty-year-old puzzle of biology.' },
-    ],
-  },
-  {
-    years: '2022 – 2029',
-    title: 'Machines That Speak',
-    light: 0xffb36b,
-    fog: { color: 0x22140a, density: 0.04 },
-    items: [
-      '2022 · James Webb sees the early cosmos',
-      '2022 · Fusion ignition achieved',
-      '2023 · Language models reach the public',
-      '2020s · Solar becomes the cheapest power',
-    ],
-    exhibits: [
-      { year: '2022', title: 'James Webb Space Telescope', icon: 'mirror',
-        text: 'A golden, folding mirror a million miles from Earth sees galaxies that formed shortly after the Big Bang.' },
-      { year: '2022', title: 'Fusion ignition', icon: 'sun',
-        text: 'For the first time, a fusion experiment releases more energy than the lasers put into it: a small sun, for an instant.' },
-      { year: '2023', title: 'Machines that speak', icon: 'brain',
-        text: 'Language models move from labs into everyday life, writing, translating and explaining for hundreds of millions.' },
-      { year: '2020s', title: 'The cheapest power', icon: 'solar',
-        text: 'Solar panels become the cheapest source of electricity in history, and are installed faster than anything before.' },
-    ],
-  },
-  {
-    years: '2030 – 2037',
-    title: 'The Green Turn',
-    light: 0x6dffb0,
-    fog: { color: 0x07201a, density: 0.05 },
-    items: [
-      'Grids run mostly on renewables',
-      'Humans return to the Moon to stay',
-      'Gene therapies cure inherited diseases',
-      'AI co-authors scientific discovery',
-    ],
-    exhibits: [
-      { year: '2032', title: 'The renewable grid', icon: 'wind',
-        text: 'Sun, wind and giant batteries now carry most of the world’s grids. Smokestacks become museum pieces.' },
-      { year: '2033', title: 'A home on the Moon', icon: 'moon',
-        text: 'A small crewed base at the lunar south pole stays inhabited year-round, mining ice for water and fuel.' },
-      { year: '2035', title: 'One-shot cures', icon: 'dna',
-        text: 'Gene therapies cure sickle-cell disease and dozens of inherited conditions with a single treatment.' },
-      { year: '2036', title: 'AI as a lab partner', icon: 'brain',
-        text: 'Teams of scientists and AI systems design new materials and drugs in weeks instead of decades.' },
-    ],
-  },
-  {
-    years: '2038 – 2046',
-    title: 'Toward Other Worlds',
-    light: 0xff6b8b,
-    fog: { color: 0x240a12, density: 0.035 },
-    items: [
-      'First crewed mission to Mars',
-      'Commercial fusion reaches the grid',
-      'Global life expectancy passes 80',
-      'And the next forty years begin…',
-    ],
-    exhibits: [
-      { year: '2039', title: 'Footprints on Mars', icon: 'planet',
-        text: 'Six astronauts land in Jezero crater after a seven-month journey. Billions watch the first step live.' },
-      { year: '2041', title: 'Fusion on the grid', icon: 'sun',
-        text: 'The first commercial fusion plant sends steady, clean power into the grid, decades after “thirty years away”.' },
-      { year: '2044', title: 'Eighty, everywhere', icon: 'heart',
-        text: 'Thanks to vaccines, clean water and cheap diagnostics, global life expectancy passes 80 years.' },
-      { year: '2046', title: 'Your turn', icon: 'spark',
-        text: 'Every hall in this museum started with someone curious. The next forty years are waiting to be built.' },
-    ],
-  },
-];
+export const ROOM_SIZE = Object.freeze({ width: 12, depth: 20 });
+export const CORRIDOR_LENGTH = 4;
+export const ROOM_SPACING = ROOM_SIZE.depth + CORRIDOR_LENGTH;
+
+const WALL_THICKNESS = 0.12;
+const STRIP_DEPTH = 0.045;
+
+function addMesh(group, geometry, material, position, rotation = null) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.copy(position);
+  if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
+  group.add(mesh);
+  return mesh;
+}
+
+function registerObjectResources(root, resources) {
+  root.traverse((object) => {
+    if (object.geometry) resources.geometries.add(object.geometry);
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    materials.filter(Boolean).forEach((material) => resources.materials.add(material));
+  });
+}
+
+function seededRandom(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+function stringSeed(value) {
+  let seed = 2166136261;
+  for (const character of value) {
+    seed ^= character.charCodeAt(0);
+    seed = Math.imul(seed, 16777619);
+  }
+  return seed >>> 0;
+}
+
+export function createHero(type, accent) {
+  const hero = new THREE.Group();
+  hero.name = `Hero_${type}`;
+  hero.position.set(0.65, 0, -2);
+
+  const glowColor = new THREE.Color(accent).multiplyScalar(3);
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.25, 1.4, 0.65, 48),
+    new THREE.MeshStandardMaterial({ color: '#080a0e', roughness: 0.25, metalness: 0.92 }),
+  );
+  base.position.y = 0.325;
+  hero.add(base);
+
+  const baseRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.12, 0.035, 10, 96),
+    new THREE.MeshBasicMaterial({ color: glowColor }),
+  );
+  baseRing.position.y = 0.68;
+  baseRing.rotation.x = Math.PI / 2;
+  hero.add(baseRing);
+
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(1.35, 3.4, 40, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: glowColor,
+      transparent: true,
+      opacity: 0.07,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  beam.position.y = 2.35;
+  hero.add(beam);
+
+  const hologram = new THREE.Group();
+  hologram.name = `${type}_Hologram`;
+  hologram.position.y = 2.55;
+  hero.add(hologram);
+
+  const hologramMaterial = new THREE.MeshBasicMaterial({
+    color: glowColor,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const orbiters = [];
+
+  if (type === 'sphere') {
+    hologram.add(new THREE.Mesh(new THREE.SphereGeometry(0.92, 28, 18), hologramMaterial));
+    const orbitGeometry = new THREE.TorusGeometry(1.22, 0.018, 8, 96);
+    const orbitA = new THREE.Mesh(orbitGeometry, hologramMaterial);
+    const orbitB = new THREE.Mesh(orbitGeometry, hologramMaterial);
+    orbitA.rotation.x = Math.PI / 3;
+    orbitB.rotation.y = Math.PI / 2.6;
+    hologram.add(orbitA, orbitB);
+    orbiters.push(orbitA, orbitB);
+  } else if (type === 'icosahedron') {
+    hologram.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.08, 1), hologramMaterial));
+  } else {
+    hologram.add(new THREE.Mesh(new THREE.TorusKnotGeometry(0.78, 0.22, 112, 14), hologramMaterial));
+  }
+
+  hero.userData.update = (elapsed, reducedMotion = false) => {
+    hologram.rotation.y = reducedMotion ? 0.35 : elapsed * 0.28;
+    hologram.rotation.x = reducedMotion ? 0.08 : Math.sin(elapsed * 0.31) * 0.12;
+    hologram.position.y = 2.55 + (reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12);
+    if (orbiters.length) {
+      orbiters[0].rotation.x = Math.PI / 3 + (reducedMotion ? 0 : elapsed * 0.24);
+      orbiters[1].rotation.y = Math.PI / 2.6 - (reducedMotion ? 0 : elapsed * 0.2);
+    }
+  };
+
+  return hero;
+}
+
+function createParticleField(config, particleBudget) {
+  const moodRatio = THREE.MathUtils.clamp(config.mood.particles / 500, 0.25, 1);
+  const count = Math.max(48, Math.round(particleBudget * moodRatio));
+  const positions = new Float32Array(count * 3);
+  const random = seededRandom(stringSeed(config.id));
+
+  for (let index = 0; index < count; index += 1) {
+    const offset = index * 3;
+    positions[offset] = (random() - 0.5) * (ROOM_SIZE.width - 1);
+    positions[offset + 1] = 0.45 + random() * (config.mood.height - 0.9);
+    positions[offset + 2] = (random() - 0.5) * (ROOM_SIZE.depth - 1);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.computeBoundingSphere();
+  const material = new THREE.PointsMaterial({
+    color: config.mood.accent2,
+    size: 0.04,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.7,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const particles = new THREE.Points(geometry, material);
+  particles.name = `${config.id}_Particles`;
+  particles.userData.count = count;
+  particles.userData.update = (elapsed, reducedMotion = false) => {
+    particles.rotation.y = reducedMotion ? 0 : elapsed * 0.006;
+    particles.position.y = reducedMotion ? 0 : Math.sin(elapsed * 0.16 + count) * 0.06;
+  };
+  return particles;
+}
+
+function drawWrappedText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (context.measureText(candidate).width <= maxWidth || !line) {
+      line = candidate;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+
+  const visibleLines = lines.slice(0, maxLines);
+  if (lines.length > maxLines) {
+    let finalLine = visibleLines[maxLines - 1];
+    while (context.measureText(`${finalLine}…`).width > maxWidth && finalLine.includes(' ')) {
+      finalLine = finalLine.slice(0, finalLine.lastIndexOf(' '));
+    }
+    visibleLines[maxLines - 1] = `${finalLine}…`;
+  }
+
+  visibleLines.forEach((visibleLine, index) => {
+    context.fillText(visibleLine, x, y + index * lineHeight);
+  });
+  return y + visibleLines.length * lineHeight;
+}
+
+function createScreenTexture(item, config, maxAnisotropy) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Le contexte 2D nécessaire aux écrans est indisponible.');
+
+  context.fillStyle = config.mood.base;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+  gradient.addColorStop(0, `${config.mood.accent}24`);
+  gradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.015)');
+  gradient.addColorStop(1, `${config.mood.accent}0a`);
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.strokeStyle = config.mood.accent;
+  context.globalAlpha = 0.55;
+  context.lineWidth = 3;
+  context.strokeRect(24, 24, 976, 464);
+  context.globalAlpha = 1;
+
+  context.fillStyle = config.mood.accent;
+  context.font = '700 96px ui-sans-serif, system-ui, sans-serif';
+  context.fillText(String(item.year), 64, 126);
+
+  context.fillStyle = config.mood.accent2;
+  context.font = '650 44px ui-sans-serif, system-ui, sans-serif';
+  const bodyStart = drawWrappedText(context, item.title, 64, 204, 880, 52, 2) + 24;
+
+  context.fillStyle = '#dce7e8';
+  context.font = '400 28px ui-sans-serif, system-ui, sans-serif';
+  drawWrappedText(context, item.text, 64, bodyStart, 890, 39, 4);
+
+  context.globalAlpha = 0.075;
+  context.fillStyle = '#ffffff';
+  for (let y = 32; y < 488; y += 6) context.fillRect(32, y, 960, 1);
+  context.globalAlpha = 1;
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.name = `${config.id}_${item.year}_ScreenTexture`;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = maxAnisotropy;
+  return texture;
+}
+
+function createExhibitScreens(config, maxAnisotropy, resources) {
+  const screens = [];
+  const screenGeometry = new THREE.PlaneGeometry(3.5, 1.75);
+  const frameGeometry = new THREE.PlaneGeometry(3.72, 1.97);
+  const poolGeometry = new THREE.CircleGeometry(1.35, 48);
+  resources.geometries.add(screenGeometry);
+  resources.geometries.add(frameGeometry);
+  resources.geometries.add(poolGeometry);
+
+  config.items.forEach((item, index) => {
+    const side = index % 2 === 0 ? -1 : 1;
+    const z = 5 - index * 5;
+    const texture = createScreenTexture(item, config, maxAnisotropy);
+    const screenMaterial = new THREE.MeshBasicMaterial({
+      map: texture,
+      toneMapped: false,
+    });
+    const frameMaterial = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(config.mood.accent).multiplyScalar(3),
+      transparent: true,
+      opacity: 0.18,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const poolMaterial = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(config.mood.accent).multiplyScalar(3),
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    resources.textures.add(texture);
+    resources.materials.add(screenMaterial);
+    resources.materials.add(frameMaterial);
+    resources.materials.add(poolMaterial);
+
+    const display = new THREE.Group();
+    display.name = `${config.id}_${item.year}_Display`;
+    display.position.set(side * 5.78, Math.min(config.mood.height - 1.25, 3.35), z);
+    display.rotation.y = side < 0 ? Math.PI / 2 - 0.16 : -Math.PI / 2 + 0.16;
+    if (index === 0) display.rotation.y -= 0.08;
+    display.userData.item = item;
+
+    const frame = new THREE.Mesh(frameGeometry, frameMaterial);
+    frame.position.z = -0.035;
+    display.add(frame);
+
+    const screen = new THREE.Mesh(screenGeometry, screenMaterial);
+    screen.name = `${config.id}_${item.year}_Screen`;
+    screen.userData.item = item;
+    display.add(screen);
+
+    const pool = new THREE.Mesh(poolGeometry, poolMaterial);
+    pool.name = `${config.id}_${item.year}_LightPool`;
+    pool.position.set(side * 4.4, 0.025, z);
+    pool.rotation.x = -Math.PI / 2;
+    pool.scale.set(1.6, 0.75, 1);
+
+    screens.push(display);
+    screens.push(pool);
+  });
+
+  return screens;
+}
+
+function createLightStrips(config, resources) {
+  const { height, accent } = config.mood;
+  const zRhythm = [-8, -4, 0, 4, 8];
+  const instanceCount = 3 + zRhythm.length * 2;
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(accent).multiplyScalar(3),
+    transparent: true,
+    opacity: 0.9,
+    depthWrite: false,
+    toneMapped: true,
+  });
+  const strips = new THREE.InstancedMesh(geometry, material, instanceCount);
+  strips.name = `${config.id}_LightStrips`;
+
+  const dummy = new THREE.Object3D();
+  let index = 0;
+
+  const addStrip = (position, scale) => {
+    dummy.position.copy(position);
+    dummy.scale.copy(scale);
+    dummy.updateMatrix();
+    strips.setMatrixAt(index, dummy.matrix);
+    index += 1;
+  };
+
+  addStrip(new THREE.Vector3(-5.72, 0.055, 0), new THREE.Vector3(0.055, 0.035, 19.5));
+  addStrip(new THREE.Vector3(5.72, 0.055, 0), new THREE.Vector3(0.055, 0.035, 19.5));
+  addStrip(new THREE.Vector3(0, height - 0.055, 0), new THREE.Vector3(0.075, 0.035, 19.5));
+
+  for (const z of zRhythm) {
+    addStrip(
+      new THREE.Vector3(-5.92, height * 0.5, z),
+      new THREE.Vector3(STRIP_DEPTH, height * 0.68, 0.06),
+    );
+    addStrip(
+      new THREE.Vector3(5.92, height * 0.5, z),
+      new THREE.Vector3(STRIP_DEPTH, height * 0.68, 0.06),
+    );
+  }
+
+  strips.instanceMatrix.needsUpdate = true;
+  strips.computeBoundingSphere();
+  resources.geometries.add(geometry);
+  resources.materials.add(material);
+  return strips;
+}
+
+/** Build one open-ended procedural room centered on its local origin. */
+export function buildRoom(config, zOffset = 0, options = {}) {
+  if (!config?.mood) throw new TypeError('buildRoom attend une configuration avec une propriété mood.');
+
+  const { width, depth } = ROOM_SIZE;
+  const { height } = config.mood;
+  const room = new THREE.Group();
+  room.name = `Room_${config.id}`;
+  room.position.z = zOffset;
+  room.userData.config = config;
+
+  const resources = {
+    geometries: new Set(),
+    materials: new Set(),
+    textures: new Set(),
+  };
+
+  const floorGeometry = new THREE.PlaneGeometry(width, depth);
+  const wallGeometry = new THREE.PlaneGeometry(depth, height);
+  const ceilingGeometry = new THREE.PlaneGeometry(width, depth);
+  resources.geometries.add(floorGeometry);
+  resources.geometries.add(wallGeometry);
+  resources.geometries.add(ceilingGeometry);
+
+  const floorMaterial = new THREE.MeshStandardMaterial({
+    color: '#05070f',
+    roughness: 0.12,
+    metalness: 0.85,
+  });
+  const wallMaterial = new THREE.MeshStandardMaterial({
+    color: config.mood.base,
+    roughness: 0.6,
+    metalness: 0.3,
+  });
+  resources.materials.add(floorMaterial);
+  resources.materials.add(wallMaterial);
+
+  const floor = addMesh(
+    room,
+    floorGeometry,
+    floorMaterial,
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Euler(-Math.PI / 2, 0, 0),
+  );
+  floor.name = `${config.id}_Floor`;
+
+  const ceiling = addMesh(
+    room,
+    ceilingGeometry,
+    wallMaterial,
+    new THREE.Vector3(0, height, 0),
+    new THREE.Euler(Math.PI / 2, 0, 0),
+  );
+  ceiling.name = `${config.id}_Ceiling`;
+
+  const leftWall = addMesh(
+    room,
+    wallGeometry,
+    wallMaterial,
+    new THREE.Vector3(-width / 2 + WALL_THICKNESS / 2, height / 2, 0),
+    new THREE.Euler(0, Math.PI / 2, 0),
+  );
+  leftWall.name = `${config.id}_LeftWall`;
+
+  const rightWall = addMesh(
+    room,
+    wallGeometry,
+    wallMaterial,
+    new THREE.Vector3(width / 2 - WALL_THICKNESS / 2, height / 2, 0),
+    new THREE.Euler(0, -Math.PI / 2, 0),
+  );
+  rightWall.name = `${config.id}_RightWall`;
+
+  // Front and back remain open, forming a continuous doorway for the camera rail.
+  const strips = createLightStrips(config, resources);
+  room.add(strips);
+
+  const screens = createExhibitScreens(config, options.maxAnisotropy ?? 1, resources);
+  room.add(...screens);
+  room.userData.screens = screens.filter((object) => object.isGroup);
+
+  const hero = createHero(config.mood.hero, config.mood.accent);
+  const particles = createParticleField(config, options.particleBudget ?? 500);
+  registerObjectResources(hero, resources);
+  registerObjectResources(particles, resources);
+  room.add(hero, particles);
+  room.userData.hero = hero;
+  room.userData.particles = particles;
+  room.userData.particleCount = particles.userData.count;
+
+  room.userData.update = (elapsed, reducedMotion = false) => {
+    strips.material.opacity = reducedMotion ? 0.9 : 0.82 + Math.sin(elapsed * 0.65) * 0.08;
+    hero.userData.update(elapsed, reducedMotion);
+    particles.userData.update(elapsed, reducedMotion);
+  };
+
+  room.userData.dispose = () => {
+    room.traverse((child) => child.dispose?.());
+    resources.geometries.forEach((geometry) => geometry.dispose());
+    resources.materials.forEach((material) => material.dispose());
+    resources.textures.forEach((texture) => texture.dispose());
+    resources.geometries.clear();
+    resources.materials.clear();
+    resources.textures.clear();
+  };
+
+  return room;
+}

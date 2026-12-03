@@ -1,72 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Musée 2046 — Humanity's Achievements, 2006–2046</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#04070d" />
+    <meta
+      name="description"
+      content="Une visite immersive du Musée des réussites de l’Humanité, de 2006 à 2046."
+    />
+    <title>Musée des réussites de l’Humanité — 2046</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- WebGL view -->
-    <canvas id="webgl"></canvas>
-    <!-- Black-out used for the transition between halls -->
-    <div id="fade"></div>
+    <a class="skip-link" href="#museum-intro">Aller au contenu</a>
 
-    <!-- In-game HUD -->
-    <div id="crosshair"></div>
-    <div id="prompt"></div>
-    <div id="hud" aria-live="polite">
-      <span id="hud-years"></span>
-      <span id="hud-title"></span>
-    </div>
-    <div id="counter"></div>
-    <div id="controls-hint"></div>
-    <div id="toast" role="status"></div>
-    <div id="room-title"></div>
+    <canvas id="webgl" aria-hidden="true"></canvas>
 
-    <!-- Exhibit info card -->
-    <div id="card" role="dialog" aria-modal="true">
-      <p class="card-year"></p>
-      <h2 class="card-title"></h2>
-      <p class="card-text"></p>
-      <p class="card-close"></p>
-    </div>
-
-    <!-- Pause (pointer lock released) -->
-    <div id="pause">
-      <div class="pause-inner">
-        <h2>Paused</h2>
-        <p>Click to keep exploring</p>
-        <ul>
-          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> walk</li>
-          <li><kbd>Mouse</kbd> look around</li>
-          <li><kbd>Shift</kbd> run</li>
-          <li><kbd>E</kbd> or click: examine an exhibit</li>
-          <li>Walk up to a door to open it</li>
-        </ul>
+    <main id="museum-intro" class="intro" tabindex="-1">
+      <p class="intro__eyebrow">Transmission reçue · 2046</p>
+      <h1>Musée des réussites de l’Humanité</h1>
+      <p class="intro__status" aria-live="polite">Initialisation de la visite…</p>
+      <div class="intro__actions">
+        <button id="start-tour" type="button">Commencer la visite</button>
+        <span>Molette, balayage ou touches ↑ ↓</span>
       </div>
-    </div>
+    </main>
 
-    <!-- Welcome screen -->
-    <div id="welcome">
-      <div class="welcome-inner">
-        <p class="eyebrow">Musée 2046</p>
-        <h1>Forty Years<br />of Humanity</h1>
-        <p class="sub">Achievements, 2006 – 2046. Five halls, twenty discoveries.<br />Walk through the doors to travel in time.</p>
-        <button id="enter" disabled>Loading…</button>
-        <p class="hint">WASD / ZQSD to walk · mouse to look · E to examine</p>
-      </div>
-    </div>
+    <div class="film-grain" aria-hidden="true"></div>
+    <div id="scroll" aria-hidden="true"></div>
 
-    <!-- Finale -->
-    <div id="finale">
-      <div class="finale-inner">
-        <p class="eyebrow">2046 → 2086</p>
-        <h1>The next forty years<br />are yours to build.</h1>
-        <p class="sub" id="finale-count"></p>
-        <button id="restart">Walk through again</button>
-      </div>
-    </div>
+    <noscript>
+      <p class="noscript">Cette visite nécessite JavaScript. Une version texte sera ajoutée à l’étape 7.</p>
+    </noscript>
 
     <script type="module" src="/src/main.js"></script>
   </body>
