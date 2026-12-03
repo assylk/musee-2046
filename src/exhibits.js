@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
+import { FONT, drawCheck, drawBox, drawChevron, drawBrackets } from './typeface.js';
 
 // Exhibit pedestals with holographic objects. Each one is dormant until the
 // player walks close: then the ring lights up, a light beam fades in and the
@@ -522,22 +523,24 @@ function drawLabel(tex, ex, color, visited) {
   const g = c.getContext('2d');
   const accent = '#' + new THREE.Color(color).getHexString();
   g.clearRect(0, 0, c.width, c.height);
-  g.fillStyle = 'rgba(8,8,12,0.85)';
-  g.beginPath();
-  g.roundRect(6, 6, 628, 188, 30);
-  g.fill();
-  if (visited) {
-    g.strokeStyle = accent;
-    g.lineWidth = 4;
-    g.stroke();
-  }
+  g.fillStyle = 'rgba(5,7,12,0.86)';
+  g.fillRect(8, 8, 624, 184);
+  g.strokeStyle = visited ? accent : 'rgba(148,163,184,0.35)';
+  g.lineWidth = 2;
+  g.strokeRect(9, 9, 622, 182);
+  drawBrackets(g, 8, 8, 624, 184, 22, accent, 4);
   g.textAlign = 'center';
   g.fillStyle = accent;
-  g.font = '600 36px system-ui, sans-serif';
-  g.fillText(`${visited ? '✓  ' : ''}${ex.year}${ex.tag ? ` · ${ex.tag.toUpperCase()}` : ''}`, 320, 62, 600);
-  g.fillStyle = '#f2efe8';
-  g.font = '50px Georgia, serif';
-  g.fillText(ex.title, 320, 140, 600);
+  g.font = `700 32px ${FONT.mono}`;
+  const head = `${ex.year}${ex.tag ? `  //  ${ex.tag.toUpperCase()}` : ''}`;
+  g.fillText(head, 320, 66, 560);
+  if (visited) {
+    const wHead = Math.min(g.measureText(head).width, 560);
+    drawCheck(g, 320 - wHead / 2 - 40, 40, 28, accent, 5);
+  }
+  g.fillStyle = '#e5e7eb';
+  g.font = `500 46px ${FONT.ui}`;
+  g.fillText(ex.title, 320, 142, 590);
   tex.needsUpdate = true;
 }
 
@@ -734,36 +737,43 @@ export class Borne {
     const g = this.canvas.getContext('2d');
     const w = 640, h = 420;
     const ok = this.visited;
-    const accent = ok ? '#6dffb0' : '#ff4d6a';
-    g.fillStyle = '#06080d';
+    const accent = ok ? '#4ade80' : '#f87171';
+    g.fillStyle = '#05070c';
     g.fillRect(0, 0, w, h);
     g.globalAlpha = 0.12;
     g.fillStyle = accent;
     for (let y = (t * 40) % 6; y < h; y += 6) g.fillRect(0, y, w, 2);
     g.globalAlpha = 1;
-    g.strokeStyle = accent;
-    g.lineWidth = 6;
-    g.strokeRect(10, 10, w - 20, h - 20);
+    g.strokeStyle = 'rgba(148,163,184,0.35)';
+    g.lineWidth = 2;
+    g.strokeRect(14, 14, w - 28, h - 28);
+    drawBrackets(g, 14, 14, w - 28, h - 28, 36, accent, 5);
     g.fillStyle = accent;
-    g.font = '600 26px ui-monospace, Consolas, monospace';
-    g.fillText(`STABILIZATION TERMINAL 0${this.data.borne}`, 40, 66);
-    g.font = '700 64px ui-monospace, Consolas, monospace';
-    g.fillStyle = '#f2efe8';
-    g.fillText(this.data.year, 40, 160, 560);
-    g.font = '34px Georgia, serif';
-    g.fillText(this.data.title, 40, 230, 560);
-    g.font = '24px ui-monospace, Consolas, monospace';
-    g.fillStyle = 'rgba(242,239,232,0.6)';
+    g.font = `700 24px ${FONT.mono}`;
+    g.fillText(`STABILIZATION TERMINAL // 0${this.data.borne}`, 40, 66);
+    g.font = `54px ${FONT.display}`;
+    g.fillStyle = '#e5e7eb';
+    g.fillText(this.data.year, 40, 156, 560);
+    g.font = `500 34px ${FONT.ui}`;
+    g.fillText(this.data.title, 40, 222, 560);
+    g.font = `400 24px ${FONT.mono}`;
+    g.fillStyle = 'rgba(229,231,235,0.65)';
     if (this.data.borne === 1 && this.promptText) {
       const p = this.promptText.length > 34 ? `${this.promptText.slice(0, 33)}…` : this.promptText;
-      g.fillText(`> “${p}”`, 40, 280, 560);
+      g.fillText(`> "${p}"`, 40, 280, 560);
     } else {
       g.fillText(this.data.tag.toUpperCase(), 40, 280, 560);
     }
     g.fillStyle = accent;
-    g.font = '600 30px ui-monospace, Consolas, monospace';
-    const blink = Math.floor(t * 2) % 2 === 0;
-    g.fillText(ok ? '■ ACTIVATED ✓' : (blink ? '▶ ACTIVATE  [E]' : '  ACTIVATE  [E]'), 40, 370);
+    g.font = `700 28px ${FONT.mono}`;
+    if (ok) {
+      drawBox(g, 40, 344, 30, accent, true);
+      drawCheck(g, 44, 348, 22, '#05070c', 4);
+      g.fillText('ACTIVATED', 86, 370);
+    } else {
+      if (Math.floor(t * 2) % 2 === 0) drawChevron(g, 40, 346, 26, accent);
+      g.fillText('PRESS E TO ACTIVATE', 76, 370);
+    }
     this.tex.needsUpdate = true;
   }
 

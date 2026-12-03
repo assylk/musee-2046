@@ -3,13 +3,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
 import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
+import { FONT, loadFonts, drawBox, drawCheck, drawBrackets } from './typeface.js';
+import { playAwakening } from './awakening.js';
 
 // Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
 // Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
@@ -38,12 +40,19 @@ const HALL = {
   screenMesh: 'yang_0220124', // 7.2 × 2.8 m emissive panel, gets the room's content
   screen: new THREE.Vector3(-3.56, 1.74, 0),
   entry: new THREE.Vector3(10.2, 0, 0), // vestibule
+  spawn: new THREE.Vector3(2.3, 0, 0), // facing the guide (3.4 m) and the big screen behind them
   keyLight: new THREE.Vector3(3, 3.1, 0),
   screenGlow: new THREE.Vector3(-1.8, 2.2, 0),
   mnemo: new THREE.Vector3(-1.1, 0, 0), // hologram in front of the big screen
-  orb: new THREE.Vector3(1.7, 1.95, -0.9), // MNÉMO's orb in the era halls
+  orb: new THREE.Vector3(-0.6, 2.1, -1.4), // the guide's orb in the era halls
   bounds: { minX: -3.2, maxX: 11.6, minZ: -3.62, maxZ: 3.62 },
   neons: [-3.1, 4.4, 8.1], // vertical neon tubes along both side walls
+  // Parts of hall.glb we don't want in the museum, by node number
+  // (yang_0220NNN, inclusive ranges). Removed at load; the .glb is untouched.
+  strip: [
+    [7, 121], // the twin escalators: bodies, steps, landing plates, side wall, light studs
+    [164, 164], // the standing human figure on the escalator
+  ],
 };
 // Rooms are rotated so model +X runs along world +Z: a yaw in hall
 // coordinates converts to world space by subtracting 90°.
@@ -88,10 +97,29 @@ const audio = new AudioFX();
 // ---------------------------------------------------------------------------
 // Hall model (or placeholder)
 // ---------------------------------------------------------------------------
+/** Remove the HALL.strip nodes (escalators, figure) and free their GPU data. */
+function stripHall(root) {
+  const doomed = [];
+  root.traverse((o) => {
+    const m = /^yang_0220(\d{3})$/.exec(o.name);
+    if (m && HALL.strip.some(([a, b]) => +m[1] >= a && +m[1] <= b)) doomed.push(o);
+  });
+  for (const o of doomed) {
+    o.traverse((c) => {
+      if (!c.isMesh) return;
+      c.geometry.dispose();
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach((mat) => mat.dispose());
+    });
+    o.removeFromParent();
+  }
+  console.info(`[musee] Stripped ${doomed.length} nodes from the hall (escalators, figure)`);
+}
+
 async function loadHallTemplate() {
   try {
     const gltf = await new GLTFLoader().loadAsync(HALL_URL);
     console.info(`[musee] Loaded ${HALL_URL}`);
+    stripHall(gltf.scene);
     return gltf.scene;
   } catch (err) {
     console.warn(`[musee] ${HALL_URL} not found or invalid — using placeholder.`, err?.message ?? err);
@@ -158,7 +186,7 @@ function makeScreenCanvas() {
   return { canvas: c, ctx: c.getContext('2d'), texture };
 }
 
-/** Era halls: years, title, the 4 discoveries (✓ when consulted), shield state. */
+/** Era halls: years, title, the 4 discoveries (marked when viewed), barrier state. */
 class EraScreen {
   constructor(room) {
     Object.assign(this, makeScreenCanvas());
@@ -174,48 +202,55 @@ class EraScreen {
     const accent = hex(data.light);
     const stage = this.reveal * 6;
 
-    g.fillStyle = '#07080c';
+    g.fillStyle = '#05070c';
     g.fillRect(0, 0, w, h);
-    g.globalAlpha = 0.06 + 0.1 * (1 - Math.min(stage, 1));
+    g.globalAlpha = 0.05 + 0.1 * (1 - Math.min(stage, 1));
     g.fillStyle = accent;
     for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
 
+    // standby
     g.globalAlpha = 1 - Math.min(stage * 2, 1);
-    g.font = '600 40px ui-monospace, Consolas, monospace';
-    g.fillText('MNÉMO SANCTUARY · STANDBY', 200, 420);
+    g.font = `700 40px ${FONT.mono}`;
+    g.fillText('MNÉMO SANCTUARY // STANDBY', 200, 420);
 
     const head = THREE.MathUtils.clamp(stage, 0, 1);
     g.globalAlpha = head;
+    drawBrackets(g, 120, 90, w - 240, h - 180, 48, accent, 4);
     g.fillStyle = accent;
-    g.font = '600 64px ui-monospace, Consolas, monospace';
-    g.fillText(data.years, 200, 200);
-    g.fillStyle = '#f2efe8';
-    g.font = '96px Georgia, serif';
-    const title = data.title + (data.subtitle ? ` — ${data.subtitle}` : '');
-    g.fillText(title.slice(0, Math.ceil(title.length * head)), 200, 310, 1650);
+    g.font = `700 36px ${FONT.mono}`;
+    g.fillText(`ROOM ${String(this.room.index).padStart(2, '0')} // ERA ARCHIVE`, 200, 170);
+    g.font = `64px ${FONT.display}`;
+    g.fillText(data.years, 200, 250);
+    g.fillStyle = '#e5e7eb';
+    g.font = `500 78px ${FONT.ui}`;
+    g.fillText(data.title.slice(0, Math.ceil(data.title.length * head)), 200, 345, 1650);
     g.fillStyle = accent;
-    g.fillRect(200, 345, 220 * head, 6);
+    g.fillRect(200, 375, 160 * head, 4);
 
-    g.font = '42px system-ui, sans-serif';
     this.room.exhibits.forEach((ex, i) => {
       const a = THREE.MathUtils.clamp(stage - 1 - i, 0, 1);
       if (a <= 0) return;
       const col = i % 2, row = Math.floor(i / 2);
+      const x = 200 + col * 860 + (1 - a) * 40, y = 460 + row * 82;
       g.globalAlpha = a;
-      g.fillStyle = ex.visited ? accent : 'rgba(242,239,232,0.55)';
-      g.fillText(`${ex.visited ? '✓' : '○'}  ${ex.data.year} · ${ex.data.title}`, 200 + col * 860 + (1 - a) * 40, 450 + row * 80, 820);
+      drawBox(g, x, y - 30, 30, ex.visited ? accent : 'rgba(229,231,235,0.45)', ex.visited);
+      if (ex.visited) drawCheck(g, x + 4, y - 26, 22, '#05070c', 4);
+      g.fillStyle = ex.visited ? accent : 'rgba(229,231,235,0.85)';
+      g.font = `700 36px ${FONT.mono}`;
+      g.fillText(ex.data.year, x + 52, y, 120);
+      g.fillStyle = ex.visited ? '#e5e7eb' : 'rgba(229,231,235,0.7)';
+      g.font = `400 40px ${FONT.ui}`;
+      g.fillText(ex.data.title, x + 160, y, 640);
     });
 
-    const s = THREE.MathUtils.clamp(stage - 5, 0, 1);
-    g.globalAlpha = s;
-    g.font = '600 38px ui-monospace, Consolas, monospace';
-    if (this.room.complete) {
-      g.fillStyle = '#6dffb0';
-      g.fillText(`■ PORTAL OPEN  →  ${this.room.nextLabel}`, 200, 680, 1650);
-    } else {
-      g.fillStyle = '#ff4d6a';
-      g.fillText(`■ UNSTABLE BARRIER — DISCOVERIES ${this.room.viewed}/4`, 200, 680, 1650);
-    }
+    const st = THREE.MathUtils.clamp(stage - 5, 0, 1);
+    g.globalAlpha = st;
+    g.font = `700 36px ${FONT.mono}`;
+    const ok = this.room.complete;
+    const c = ok ? '#4ade80' : '#f87171';
+    drawBox(g, 200, 650, 26, c, true);
+    g.fillStyle = c;
+    g.fillText(ok ? `PORTAL OPEN  //  ${this.room.nextLabel}` : `UNSTABLE BARRIER  //  DISCOVERIES ${this.room.viewed}/4`, 250, 675, 1600);
     g.globalAlpha = 1;
     this.texture.needsUpdate = true;
   }
@@ -330,14 +365,14 @@ function paintEarth2046() {
   ring(true);
   // right-hand text
   g.fillStyle = '#a8dcff';
-  g.font = '600 40px ui-monospace, Consolas, monospace';
-  g.fillText('MNÉMO SANCTUARY · ORBITAL FEED', 1160, 170);
+  g.font = `700 36px ${FONT.mono}`;
+  g.fillText('MNÉMO SANCTUARY // ORBITAL FEED', 1160, 170);
   g.fillStyle = '#f2efe8';
-  g.font = '120px Georgia, serif';
-  g.fillText('Earth', 1160, 300);
-  g.font = '84px Georgia, serif';
-  g.fillText('Year 2046', 1160, 400);
-  g.font = '34px system-ui, sans-serif';
+  g.font = `112px ${FONT.display}`;
+  g.fillText('EARTH', 1160, 300);
+  g.font = `64px ${FONT.display}`;
+  g.fillText('YEAR 2046', 1160, 392);
+  g.font = `300 36px ${FONT.ui}`;
   g.fillStyle = 'rgba(242,239,232,0.75)';
   EARTH_SCREEN.subtitle.split('•').map((s) => s.trim()).forEach((l, i) => g.fillText(l, 1160, 490 + i * 52));
   return c;
@@ -400,12 +435,12 @@ class EarthScreen {
     // caption bar
     g.fillStyle = 'rgba(0,0,0,0.65)';
     g.fillRect(0, 700, w, 100);
-    g.font = '600 34px ui-monospace, Consolas, monospace';
+    g.font = `700 32px ${FONT.mono}`;
     g.fillStyle = '#f2efe8';
-    g.fillText('EARTH — YEAR 2046  |  BIOSPHERE RESTORED  |', 200, 762);
+    g.fillText('EARTH — YEAR 2046  //  BIOSPHERE RESTORED  //', 200, 762);
     const blink = Math.floor(t * 2) % 2 === 0 || this.glitch < 0.01;
     g.fillStyle = blink ? '#ff4d6a' : 'rgba(255,77,106,0.35)';
-    g.fillText('TEMPORAL INTRUSION: VISITOR FROM 2026', 1080, 762);
+    g.fillText('TEMPORAL INTRUSION: VISITOR FROM 2026', 1110, 762);
     this.texture.needsUpdate = true;
   }
 
@@ -573,12 +608,13 @@ const ui = {
   enter: $('enter'), loadStatus: $('load-status'),
   finale: $('finale'), finaleWarp: $('finale-warp'), finaleLines: $('finale-lines'), finaleCta: $('finale-cta'),
   timeline: $('timeline'), timelineList: $('timeline-list'),
-  soundBtn: $('btn-sound'), soundIcon: $('sound-icon'), controlsHint: $('controls-hint'),
+  soundBtn: $('btn-sound'), controlsHint: $('controls-hint'),
 };
 const narrator = new Narrator($('subtitles'));
 
 const state = {
   started: false, // spawned in the museum
+  awakening: false, // first-spawn eye-opening shot playing
   inIntro: false, // entrance flight playing (our renderer is paused)
   ready: false, // 3D loaded
   room: 0,
@@ -641,19 +677,24 @@ function showRoomTitle(room) {
 }
 
 // --- Synchronisation: CSS filter on the canvas + interference overlay
-const fx = { blur: 6, sat: 0.25, con: 1.2, noise: 0.55 };
+const fx = { blur: 6, sat: 0.25, con: 1.2, noise: 0.55, bright: 1 };
 function applyFx() {
-  canvas.style.filter = `blur(${fx.blur.toFixed(2)}px) saturate(${fx.sat.toFixed(3)}) contrast(${fx.con.toFixed(3)})`;
+  canvas.style.filter = `blur(${fx.blur.toFixed(2)}px) saturate(${fx.sat.toFixed(3)}) contrast(${fx.con.toFixed(3)}) brightness(${fx.bright.toFixed(3)})`;
   ui.interference.style.opacity = fx.noise.toFixed(3);
 }
-function updateFx(duration = 2.5) {
-  const base = state.protocol ? 2 : state.shield ? 3 : 6;
+// The memory blur only exists in the Stabilization Chamber: it starts at
+// blur(6px) saturate(.25) contrast(1.2) and each activated terminal clears a
+// quarter of it, so the 4th terminal leaves a perfectly sharp image. The era
+// halls are always clear; the sync gauge there just tracks progress.
+function updateFx(duration = 1.8) {
+  const chamber = rooms[0];
+  const k = chamber ? chamber.viewed / chamber.exhibits.length : 0; // 0 … 1
   const s = state.sync;
   gsap.to(fx, {
-    blur: base * THREE.MathUtils.clamp(1 - s / 0.6, 0, 1),
-    sat: (state.protocol ? 0.35 : 0.25) + (1 - (state.protocol ? 0.35 : 0.25)) * s,
-    con: 1.2 - 0.2 * s,
-    noise: 0.55 * (1 - s) * (state.shield ? 0.65 : 1),
+    blur: 6 * (1 - k),
+    sat: 0.25 + 0.75 * k,
+    con: 1.2 - 0.2 * k,
+    noise: 0.55 * (1 - k),
     duration: REDUCED_MOTION ? 0.4 : duration,
     ease: 'power2.inOut',
     onUpdate: applyFx,
@@ -699,14 +740,13 @@ function consult(room, ex) {
   if (room.index === state.room) audio.blip();
 
   if (room.data.kind === 'stabilization') {
+    updateFx(); // each terminal clears a quarter of the memory blur
     if (ex.data.effect === 'shield') {
       state.shield = true;
-      updateFx();
       if (room.index === state.room) toast('Neural shield active — your vision is steadying.');
     }
     if (ex.data.effect === 'protocol') {
       state.protocol = true;
-      updateFx();
       gsap.to(room.display, { blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
       if (room.viewed < 4 && room.index === state.room) toast(`Rewind protocol engaged — activate the remaining terminals (${room.viewed}/4).`);
     }
@@ -786,6 +826,7 @@ function closeCard() {
 }
 ui.card.addEventListener('click', closeCard);
 $('credits-note').textContent = CREDITS_NOTE;
+document.querySelector('#subtitles .sub-who').textContent = GUIDE_NAME.toUpperCase();
 
 player.onInteract = () => {
   if (!state.started || state.finale || state.tourOpen) return;
@@ -813,16 +854,21 @@ function renderTour() {
     li.style.setProperty('--c', hex(r.data.light));
     const ok = reachable(i);
     const status = !ok ? 'Locked — complete the previous room first'
-      : r.complete ? '✓ Complete' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'terminals activated' : 'discoveries viewed'}`;
+      : r.complete ? 'Complete' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'terminals activated' : 'discoveries viewed'}`;
+    li.dataset.state = !ok ? 'locked' : r.complete ? 'complete' : 'open';
     li.innerHTML = `
-      <h3>ROOM ${i} · ${r.data.years}</h3>
-      <p class="t">${r.data.title}</p>
-      <p class="status">${status}</p>
-      <div class="tour-actions">
-        <button data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'You are here' : 'Go there'}</button>
-        <button data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Read plaques</button>
-      </div>
-      <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Terminal 0${d.borne} · ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><br>${d.text}</li>`).join('')}</ul>`;
+      <span class="tour-idx" aria-hidden="true">${String(i).padStart(2, '0')}</span>
+      <div class="tour-body">
+        <h3>ROOM ${String(i).padStart(2, '0')} // ${r.data.years}</h3>
+        <p class="t">${r.data.title}</p>
+        <p class="status">${status}</p>
+        <div class="tour-meter" aria-hidden="true">${r.exhibits.map((ex) => `<span class="${ex.visited ? 'on' : ''}"></span>`).join('')}</div>
+        <div class="tour-actions">
+          <button class="chip" data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'You are here' : 'Go there'}</button>
+          <button class="chip" data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Read plaques</button>
+        </div>
+        <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Terminal 0${d.borne} // ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><span>${d.text}</span></li>`).join('')}</ul>
+      </div>`;
     ui.tourList.append(li);
   });
 }
@@ -879,14 +925,13 @@ function toggleSound() {
   audio.setEnabled(on);
   narrator.voiceOn = on;
   if (!on) narrator.voice.stop();
-  ui.soundIcon.textContent = on ? '🔊' : '🔇';
   ui.soundBtn.setAttribute('aria-pressed', String(on));
 }
 ui.soundBtn.addEventListener('click', toggleSound);
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
-  if (!state.started) return;
+  if (!state.started || state.awakening) return;
   if (e.code === 'KeyV') { state.tourOpen ? closeTour() : openTour(); }
   else if (e.code === 'KeyM') toggleSound();
   else if (e.code === 'Escape') {
@@ -939,7 +984,7 @@ function enterRoom(i, arrival) {
     local = new THREE.Vector3(DOOR_X, 0, 3.0); yaw = 0;
     r.doors.next.forceOpen();
   } else {
-    local = HALL.entry.clone(); yaw = Math.PI / 2; // face the big screen
+    local = HALL.spawn.clone(); yaw = Math.PI / 2; // face the guide and the big screen
   }
   player.colliders = r.colliders;
   player.teleport(hallToWorld(i, local, tmpWorld), yawToWorld(yaw));
@@ -948,7 +993,7 @@ function enterRoom(i, arrival) {
   // MNÉMO's next lines: the next hall's welcome, or the finale from hall 5
   narrator.prefetch(ROOMS[i + 1]?.mnemo ?? FINALE_LINES);
   if (state.started) {
-    showRoomTitle(r);
+    if (!state.awakening) showRoomTitle(r);
     // MNÉMO speaks when you first enter an era hall
     if (!r.visited && r.data.kind === 'era') {
       setTimeout(() => { if (state.room === i) narrator.say(r.data.mnemo, r.mnemo); }, 1400);
@@ -1080,22 +1125,36 @@ ui.enter.addEventListener('click', async () => {
   await gsap.to(ui.flash, { opacity: 1, duration: REDUCED_MOTION ? 0.2 : 0.7, ease: 'power2.in' });
   intro.dispose();
   state.inIntro = false;
-  spawnInMuseum();
-  gsap.to(ui.flash, { opacity: 0, duration: REDUCED_MOTION ? 0.4 : 1.8, ease: 'power2.out', delay: 0.2 });
+  spawnInMuseum(); // eyelids close over the flash; the awakening takes it from there
 });
 
-function spawnInMuseum() {
+async function spawnInMuseum() {
   state.started = true;
-  player.enabled = true;
-  player.lock(); // works if the user just clicked / pressed a key; otherwise "click to steer" hint
+  state.awakening = true;
+  player.enabled = false;
   audio.ambience(rooms[0].data.sound);
-  gsap.to(ui.hud, { opacity: 1, duration: 1, delay: 0.8 });
-  ui.crosshair.classList.add('on');
   enterRoom(0, 'entry');
-  updateFx(0.01);
-  setTimeout(() => narrator.say(rooms[0].data.mnemo, rooms[0].mnemo), 2200);
-  gsap.fromTo(ui.controlsHint, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 1.5 });
-  gsap.to(ui.controlsHint, { opacity: 0, duration: 0.8, delay: 11 });
+  // the chamber's starting vision (memory blur); the awakening settles into it
+  Object.assign(fx, { blur: 6, sat: 0.25, con: 1.2, noise: 0.55, bright: 1 });
+  applyFx();
+  gsap.set(ui.flash, { opacity: 0 });
+
+  // Cinematic: the visitor's eyes open (first spawn only — "Journey again" reloads)
+  await playAwakening({
+    player, fx, applyFx, audio,
+    reducedMotion: REDUCED_MOTION,
+    // Atlas starts talking as the eyes open: "Easy now. Take a breath…"
+    onEyesOpening: () => narrator.say(rooms[0].data.mnemo, rooms[0].mnemo),
+  });
+
+  state.awakening = false;
+  player.enabled = !state.tourOpen && !state.cardOpen;
+  player.lock(); // works if the visitor just clicked / pressed a key; otherwise the "click to steer" hint
+  gsap.to(ui.hud, { opacity: 1, duration: 1 });
+  ui.crosshair.classList.add('on');
+  showRoomTitle(rooms[0]);
+  gsap.fromTo(ui.controlsHint, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 1.2 });
+  gsap.to(ui.controlsHint, { opacity: 0, duration: 0.8, delay: 10 });
   updateMouseHint();
 }
 
@@ -1128,6 +1187,7 @@ async function startFinale() {
   ui.finaleLines.innerHTML = '';
   for (const line of FINALE_LINES) {
     const p = document.createElement('p');
+    p.dataset.who = GUIDE_NAME.toUpperCase();
     ui.finaleLines.append(p);
     const spoken = narrator.speak(line);
     await typeLine(p, line, 32);
@@ -1174,7 +1234,7 @@ function tick(timestamp = performance.now()) {
 
   if (!state.started) {
     // attract mode behind the prologue: slow look around the vestibule
-    player.yaw = yawToWorld(Math.PI / 2) + Math.sin(time * 0.15) * 0.5;
+    player.yaw = yawToWorld(Math.PI / 2) + Math.sin(time * 0.15) * 0.2;
     player.pitch = Math.sin(time * 0.11) * 0.08;
     player.applyCamera();
   } else {
@@ -1238,7 +1298,8 @@ window.addEventListener('resize', () => {
 // Boot
 // ---------------------------------------------------------------------------
 (async function boot() {
-  const template = await loadHallTemplate();
+  // model + web fonts in parallel (canvases must be painted with the real fonts)
+  const [template] = await Promise.all([loadHallTemplate(), loadFonts()]);
   logMeshNames(template);
   buildRooms(template);
   if (state.prompt) rooms[0].exhibits[0].setPrompt(state.prompt);

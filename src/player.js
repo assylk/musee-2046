@@ -22,6 +22,7 @@ export class Player {
     this.locked = false; // pointer lock active
     this.keys = new Set();
     this.bob = 0;
+    this.cine = { pitch: 0, yaw: 0, roll: 0, dy: 0 };
     this.colliders = [];
     this.constrain = null; // (pos: Vector3) => void, called after collision
     this.onInteract = null;
@@ -234,11 +235,12 @@ export class Player {
 
   applyCamera() {
     const b = this.bobAmount ?? 0;
+    const c = this.cine; // cinematic offsets (awakening shot), all 0 in play
     this.camera.position.set(
       this.position.x,
-      this.position.y + EYE + Math.sin(this.bob * 2) * 0.035 * b,
+      this.position.y + EYE + c.dy + Math.sin(this.bob * 2) * 0.035 * b,
       this.position.z,
     );
-    this.camera.rotation.set(this.pitch, this.yaw, Math.sin(this.bob) * 0.006 * b, 'YXZ');
+    this.camera.rotation.set(this.pitch + c.pitch, this.yaw + c.yaw, c.roll + Math.sin(this.bob) * 0.006 * b, 'YXZ');
   }
 }

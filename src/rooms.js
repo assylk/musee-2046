@@ -5,12 +5,14 @@
 // ROOMS[0] is the Stabilization Chamber (2046), ROOMS[1..5] the era halls,
 // walked backward in time (2046 → 2006). Each is a clone of hall.glb.
 
-import { mnemo, introRoom, eras } from './scenario.js';
+import { mnemo, introRoom, eras, GUIDE_NAME } from './scenario.js';
+
+export { GUIDE_NAME };
 
 export const PROLOGUE_SCRIPT = mnemo.prologue;
 export const FINALE_LINES = mnemo.finale;
 export const CREDITS_NOTE = mnemo.creditsNote;
-/** Extra MNÉMO cues: Room 0 unlocked, and one discovery left in a hall. */
+/** Extra guide cues: Room 0 unlocked, and one discovery left in a hall. */
 export const CUES = { room0Unlocked: mnemo.room0Unlocked, oneLeftHint: mnemo.oneLeftHint };
 export const EARTH_SCREEN = introRoom.largeScreen;
 

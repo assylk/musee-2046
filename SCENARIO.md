@@ -9,7 +9,7 @@
 * **Arrival Time & Location:** The MNÉMO Sanctuary, in the year **2046**.
 * **Premise:** By typing a single question into an obscure AI terminal in 2026, the visitor accidentally tears open a quantum rift and lands twenty years in the future. They awaken inside the **Museum of Human Achievements**—a quiet, monumental sanctuary preserving the inventions, happy accidents, and collective breakthroughs that saved the world between 2006 and 2046.
 * **Dramatic Stakes (Memory Survival):** A human mind from 2026 isn't built to withstand a twenty-year temporal jump. Upon arrival, the visitor's memories are rapidly eroding—their vision is blurred, desaturated, and breaking apart. To survive the jump and bring this knowledge back home intact, they must stabilize their consciousness in the **2046 Chamber**, then **walk backward through time (`2046 → 2006`)** across five era halls before stepping through the return rift to 2026.
-* **Voice & Tone Direction (MNÉMO):** Warm, deliberate, unhurried, and deeply human—written specifically for a resonant, grounded Morgan Freeman-style voiceover. No robotic clichés; MNÉMO speaks directly to the visitor like a wise, patient guide who has been waiting twenty years to meet them.
+* **Voice & Tone Direction (ATLAS):** Atlas is the sanctuary's guide. Warm, deliberate, unhurried, and deeply human—written specifically for a resonant, grounded Morgan Freeman-style voiceover. No robotic clichés; Atlas speaks directly to the visitor like a wise, patient guide who has been waiting twenty years to meet them.
 
 ---
 
@@ -52,7 +52,7 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   > *Quantum anomaly detected. Timeline fracture confirmed.*
   > *Displacement in progress: +20 YEARS.*
   > *Welcome to 2046."*
-* **Transition:** Screen distortion, deep bass rumble, `[ ENTER THE SANCTUARY ]` button (engages pointer lock and starts MNÉMO's voiceover).
+* **Transition:** Screen distortion, deep bass rumble, `[ ENTER THE SANCTUARY ]` button (engages pointer lock and starts Atlas's voiceover).
 
 ### 3.2 Room 0 Environment & Scenography
 * **HUD Era Display:** `2046` — *Stabilization Chamber*
@@ -61,13 +61,13 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * Displays a monumental view of **Earth in 2046**: lush green cities, clear blue oceans, and orbital solar rings.
   * Screen header: `EARTH — YEAR 2046 | BIOSPHERE RESTORED | TEMPORAL INTRUSION: VISITOR FROM 2026`.
   * Flickers with mild chromatic static until all 4 survival terminals are activated.
-* **The Guide — MNÉMO:**
+* **The Guide — ATLAS:**
   * A calm, translucent blue-white holographic figure standing in front of the panoramic screen.
-* **MNÉMO's Opening Monologue (Voiceover & Subtitles):**
-  > **MNÉMO:** *"Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary."*
-  > **MNÉMO:** *"Look up at that screen behind me. That is Earth in the year 2046. We made it. Against the odds, humanity found its way."*
-  > **MNÉMO:** *"Now, I need you to listen carefully. Your mind wasn't made for a jump like this. Without an anchor, your memories of this place are going to slip right through your fingers."*
-  > **MNÉMO:** *"Walk around this chamber and activate the four stabilization terminals. Steady yourself first... and then I'll show you how we got here."*
+* **Atlas's Opening Monologue (Voiceover & Subtitles):**
+  > **ATLAS:** *"Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary."*
+  > **ATLAS:** *"Look up at that screen behind me. That is Earth in the year 2046. We made it. Against the odds, humanity found its way."*
+  > **ATLAS:** *"Now, I need you to listen carefully. Your mind wasn't made for a jump like this. Without an anchor, your memories of this place are going to slip right through your fingers."*
+  > **ATLAS:** *"Walk around this chamber and activate the four stabilization terminals. Steady yourself first... and then I'll show you how we got here."*
 
 ### 3.3 The 4 Survival Terminals (`[E]` to Interact)
 
@@ -78,8 +78,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
 | **3** | `SYNC 100%` | **The Neural Shield**<br>*(Temporal Survival)* | *"Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in."* -> **Effect:** Visibly reduces the heavy initial screen blur. |
 | **4** | `2046 → 2006` | **The Rewind Protocol**<br>*(Sequence Engaged)* | *"To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open."* -> **Effect:** The main panoramic screen snaps into crisp focus; the exit portal shifts from crimson to glowing gold. |
 
-* **MNÉMO's Cue (Upon Terminal 4 Activation):**
-  > **MNÉMO:** *"Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark."*
+* **Atlas's Cue (Upon Terminal 4 Activation):**
+  > **ATLAS:** *"Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark."*
 * **Exit Portal Label:** `STEP BACK TO 2046 — 2038`
 
 ---
@@ -94,8 +94,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * **Soundscape:** Warm harmonic drone, calm room tone, subtle high-altitude wind.
   * **Previous Portal:** `RETURN TO 2046 CHAMBER`
   * **Next Portal:** `STEP BACK TO 2037 — 2030`
-* **MNÉMO's Voiceover (Entrance Orb):**
-  > **MNÉMO:** *"2046 to 2038. Our present day. Take a good look at the world humanity finally built... before we trace the footsteps that led us here."*
+* **Atlas's Voiceover (Entrance Orb):**
+  > **ATLAS:** *"2046 to 2038. Our present day. Take a good look at the world humanity finally built... before we trace the footsteps that led us here."*
 * **The 4 Discoveries:**
   1. **2046 — The MNÉMO Sanctuary** `[Passionate Collective]`
      * *Plaque:* "This living museum beneath your feet. Built by thousands of archivists, engineers, and artists to remind every traveler that the future is never written in stone."
@@ -115,8 +115,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * **Soundscape:** Deep, steady pulse like a heartbeat of reconstruction, distant radio harmonics.
   * **Previous Portal:** `STEP FORWARD TO 2046 — 2038`
   * **Next Portal:** `STEP BACK TO 2029 — 2022`
-* **MNÉMO's Voiceover (Entrance Orb):**
-  > **MNÉMO:** *"2037 to 2030. Now we're stepping backward into the years of healing. This is when old walls came down, the planet began to breathe again, and people finally learned to speak as one."*
+* **Atlas's Voiceover (Entrance Orb):**
+  > **ATLAS:** *"2037 to 2030. Now we're stepping backward into the years of healing. This is when old walls came down, the planet began to breathe again, and people finally learned to speak as one."*
 * **The 4 Discoveries:**
   1. **2036 — The Recorded Dream** `[Eccentric Scientist]`
      * *Plaque:* "A lightweight neural headband that lets you watch your own dreams upon waking. Started out of pure curiosity, it became our most effective therapy for healing trauma."
@@ -136,8 +136,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * **Soundscape:** Clean crystalline synth tones blended with distant whale song and ocean currents.
   * **Previous Portal:** `STEP FORWARD TO 2037 — 2030`
   * **Next Portal:** `STEP BACK TO 2021 — 2014`
-* **MNÉMO's Voiceover (Entrance Orb):**
-  > **MNÉMO:** *"2029 to 2022. Slow down right here. You're standing in your own decade. This was the crossroads—the moment you decided artificial intelligence would stop imitating people and start repairing the living world."*
+* **Atlas's Voiceover (Entrance Orb):**
+  > **ATLAS:** *"2029 to 2022. Slow down right here. You're standing in your own decade. This was the crossroads—the moment you decided artificial intelligence would stop imitating people and start repairing the living world."*
 * **The 4 Discoveries:**
   1. **2029 — The Whale's Ear** `[Eccentric Scientist]`
      * *Plaque:* "Using an experimental acoustic buoy, humanity decoded the syntax of whale songs—sparking the first global treaty granting legal personhood to the oceans."
@@ -157,8 +157,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * **Soundscape:** Wind rustling through leaves, subtle mechanical clockwork clicks.
   * **Previous Portal:** `STEP FORWARD TO 2029 — 2022`
   * **Next Portal:** `STEP BACK TO 2013 — 2006`
-* **MNÉMO's Voiceover (Entrance Orb):**
-  > **MNÉMO:** *"2021 to 2014. Back then, the planet was sounding its first alarms and the world felt fragile. Yet right in the middle of the storm, ordinary citizens stepped up and started inventing solutions."*
+* **Atlas's Voiceover (Entrance Orb):**
+  > **ATLAS:** *"2021 to 2014. Back then, the planet was sounding its first alarms and the world felt fragile. Yet right in the middle of the storm, ordinary citizens stepped up and started inventing solutions."*
 * **The 4 Discoveries:**
   1. **2021 — The Failed Glue** `[Happy Accident]`
      * *Plaque:* "Too weak to bond steel, an industrial adhesive turned out to fuse fractured bones within hours on contact with blood. Heavy plaster casts vanished from hospitals."
@@ -178,8 +178,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
   * **Soundscape:** Warm workshop electrical hum, gentle sparks, a single resonant piano note.
   * **Previous Portal:** `STEP FORWARD TO 2021 — 2014`
   * **Next Portal (Final):** `RETURN PORTAL — DECEMBER 3, 2026`
-* **MNÉMO's Voiceover (Entrance Orb):**
-  > **MNÉMO:** *"2013 to 2006. You've reached the beginning. Right here, in cramped garages and neighborhood workshops, stubborn dreamers connected the world and struck the very first spark."*
+* **Atlas's Voiceover (Entrance Orb):**
+  > **ATLAS:** *"2013 to 2006. You've reached the beginning. Right here, in cramped garages and neighborhood workshops, stubborn dreamers connected the world and struck the very first spark."*
 * **The 4 Discoveries:**
   1. **2013 — The Healing Mold** `[Happy Accident]`
      * *Plaque:* "A Petri dish forgotten near a warm radiator revealed a strain capable of wiping out drug-resistant bacteria. A simple lab oversight became medicine's strongest shield."
@@ -200,10 +200,10 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
 * **Trigger:** The visitor steps through the final portal in Room 5.
 * **Cinematic Sequence:**
   1. **Forward Time Warp (`2006 → 2026`):** The HUD year counter races forward (`2006... 2015... 2020... 2025... DECEMBER 3, 2026`) as the screen blooms into pure warm white.
-  2. **MNÉMO's Farewell Speech (Dark minimalist backdrop, luminous subtitles + voiceover):**
-     > **MNÉMO:** *"You made it all the way back to the first spark of 2006. Your memory is at one hundred percent—not a single detail lost."*
-     > **MNÉMO:** *"Now you know the truth. That world in 2046 wasn't built by miracles. It was built by ordinary people who refused to give up."*
-     > **MNÉMO:** *"The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."*
+  2. **Atlas's Farewell Speech (Dark minimalist backdrop, luminous subtitles + voiceover):**
+     > **ATLAS:** *"You made it all the way back to the first spark of 2006. Your memory is at one hundred percent—not a single detail lost."*
+     > **ATLAS:** *"Now you know the truth. That world in 2046 wasn't built by miracles. It was built by ordinary people who refused to give up."*
+     > **ATLAS:** *"The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."*
   3. **Call to Action & Credits Screen:**
      * Action Buttons: `[ REVIEW FULL TIMELINE (LIST VIEW) ]` | `[ JOURNEY AGAIN ]`
      * Project Disclaimer: *"Fictional exhibits imagined for Nuit de l'Info 2026 — The future is still ours to build."*
@@ -215,6 +215,8 @@ The museum uses a single clean futuristic exhibition hall model cloned **6 times
 
 ```javascript
 // src/scenario.js
+
+export const GUIDE_NAME = 'Atlas';
 
 export const mnemo = {
   prologue: [

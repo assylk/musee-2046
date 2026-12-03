@@ -1,5 +1,12 @@
 {
   "skills": {
+    "futuristic": {
+      "commit": "f631a09b4fcc0166f2e2c1a8c81906ef680c57e8",
+      "computedHash": "ddd2c8703b629f1af180279be1953af2664e98bedc6d87ca13bcb0089a693fb4",
+      "skillPath": "skills/futuristic/SKILL.md",
+      "source": "bergside/awesome-design-skills",
+      "sourceType": "github"
+    },
     "gsap-core": {
       "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
       "computedHash": "dfc8ba849fa8b81c8cc60964ee2a5fa8db4b2a2611801cf549a5b267b8284fa5",

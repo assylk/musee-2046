@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>Museum of Human Achievements — 2046</title>
     <meta name="description" content="Nuit de l'Info 2026: walk backward through the Museum of Human Achievements, from 2046 to 2006." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Audiowide&family=Roboto:wght@300;400;500;700&display=swap" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -28,40 +31,46 @@
     </main>
     <div class="intro-bar" aria-hidden="true"><div id="intro-progress"></div></div>
     <button id="intro-skip" type="button" class="chip">Skip intro <kbd>Space</kbd></button>
+    <!-- First-spawn awakening: eyelids (see src/awakening.js) -->
+    <div id="eyelids" aria-hidden="true" hidden>
+      <div class="lid-vignette"></div>
+      <div class="lid lid--top"></div>
+      <div class="lid lid--bottom"></div>
+    </div>
     <div id="flash" aria-hidden="true"></div>
     <div id="fade" aria-hidden="true"></div>
 
     <!-- ===================== HUD ===================== -->
     <div id="hud" aria-live="polite">
       <div id="topbar">
-        <button id="btn-tour" class="chip" aria-controls="tour"><span aria-hidden="true">☰</span> Guided tour <kbd>V</kbd></button>
-        <button id="btn-sound" class="chip" aria-pressed="true"><span id="sound-icon" aria-hidden="true">🔊</span> Sound <kbd>M</kbd></button>
+        <button id="btn-tour" class="chip" aria-controls="tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4" height="4"/><rect x="9.5" y="2.5" width="4" height="4"/><rect x="2.5" y="9.5" width="4" height="4"/><rect x="9.5" y="9.5" width="4" height="4"/></svg><span>Guided tour</span><kbd>V</kbd></button>
+        <button id="btn-sound" class="chip" aria-pressed="true"><svg class="ico ico-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.8 5.6a3.4 3.4 0 010 4.8M12.6 3.8a6 6 0 010 8.4"/></svg><svg class="ico ico-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.5 6l4 4M14.5 6l-4 4"/></svg><span>Sound</span><kbd>M</kbd></button>
       </div>
       <div id="chrono">
         <div id="chrono-years">2046</div>
         <div id="chrono-title"></div>
         <div id="chrono-count"></div>
       </div>
-      <div id="sync" role="meter" aria-label="Temporal sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="sync" class="panel" role="meter" aria-label="Temporal sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="sync-label">TEMPORAL SYNC <span id="sync-value">0%</span></div>
         <div class="sync-bar"><div id="sync-fill"></div></div>
       </div>
     </div>
     <div id="crosshair" aria-hidden="true"></div>
-    <div id="prompt" aria-hidden="true"></div>
-    <div id="controls-hint"></div>
+    <div id="prompt" class="panel" aria-hidden="true"></div>
+    <div id="controls-hint" class="panel"></div>
     <div id="mouse-hint">Click to steer with the mouse · Esc to release</div>
-    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="toast" class="panel" role="status" aria-live="polite"></div>
     <div id="room-title" aria-hidden="true"></div>
 
-    <!-- MNÉMO subtitles -->
+    <!-- Guide subtitles -->
     <div id="subtitles" role="status" aria-live="polite">
-      <span class="sub-who">MNÉMO</span>
+      <span class="sub-who">ATLAS</span>
       <p class="sub-text"></p>
     </div>
 
     <!-- Exhibit plaque (semantic HTML, screen-reader friendly) -->
-    <div id="card" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <div id="card" class="panel" role="dialog" aria-modal="true" aria-labelledby="card-title">
       <img class="card-img" alt="" hidden />
       <p class="card-year"></p>
       <p class="card-tag"></p>
@@ -75,7 +84,7 @@
     <aside id="tour" aria-label="Quick guided tour" aria-hidden="true">
       <header>
         <h2>Quick guided tour</h2>
-        <button id="tour-close" class="chip" aria-label="Close the guided tour">✕</button>
+        <button id="tour-close" class="chip chip--icon" aria-label="Close the guided tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
       </header>
       <p class="tour-intro">Jump straight to any room, or read its plaques without walking.</p>
       <ol id="tour-list"></ol>
@@ -122,7 +131,7 @@
       <div class="timeline-inner">
         <header>
           <h2>Timeline 2006 — 2046</h2>
-          <button id="timeline-close" class="chip" aria-label="Close the timeline">✕</button>
+          <button id="timeline-close" class="chip chip--icon" aria-label="Close the timeline"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
         </header>
         <ol id="timeline-list"></ol>
       </div>

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
+import { FONT, drawBrackets } from './typeface.js';
 
 // hall.glb has one sliding door on each side wall of the corridor (model ±Z).
 // The leaf meshes are regrouped so they can slide straight up into the wall;
@@ -89,19 +90,21 @@ function signTexture(lines, color) {
   c.width = 640; c.height = 400;
   const g = c.getContext('2d');
   const accent = '#' + new THREE.Color(color).getHexString();
-  g.fillStyle = 'rgba(8,8,12,0.9)';
-  g.beginPath();
-  g.roundRect(0, 0, c.width, c.height, 24);
-  g.fill();
+  g.fillStyle = 'rgba(5,7,12,0.92)';
+  g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = 'rgba(148,163,184,0.35)';
+  g.lineWidth = 2;
+  g.strokeRect(1, 1, c.width - 2, c.height - 2);
+  drawBrackets(g, 1, 1, c.width - 2, c.height - 2, 28, accent, 5);
   g.fillStyle = accent;
-  g.fillRect(0, 0, 10, c.height);
-  g.font = '600 34px system-ui, sans-serif';
-  g.fillText(lines[0], 48, 84, 560);
-  g.fillStyle = 'rgba(242,239,232,0.7)';
-  g.font = '600 38px system-ui, sans-serif';
-  g.fillText(lines[1], 48, 170, 560);
-  g.fillStyle = '#f2efe8';
-  g.font = '50px Georgia, serif';
+  g.fillRect(48, 100, 64, 4);
+  g.font = `700 30px ${FONT.mono}`;
+  g.fillText(lines[0], 48, 78, 560);
+  g.fillStyle = '#e5e7eb';
+  g.font = `40px ${FONT.display}`;
+  g.fillText(lines[1], 48, 172, 560);
+  g.fillStyle = 'rgba(229,231,235,0.8)';
+  g.font = `400 40px ${FONT.ui}`;
   const words = lines[2].split(' ');
   let line = '', y = 260;
   for (const w of words) {

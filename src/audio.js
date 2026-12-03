@@ -253,4 +253,43 @@ export class AudioFX {
     this._env(o, 0.03, 0.002, 0.03);
     o.start(t); o.stop(t + 0.05);
   }
+
+  /** Muffled heartbeat ("lub-dub"), n beats. */
+  heartbeat(n = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    for (let b = 0; b < n; b++) {
+      [0, 0.28].forEach((off, k) => {
+        const t = ctx.currentTime + b * 0.95 + off;
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(k ? 52 : 60, t);
+        o.frequency.exponentialRampToValueAtTime(34, t + 0.18);
+        this._env(o, k ? 0.45 : 0.7, 0.012, 0.22, t);
+        o.start(t); o.stop(t + 0.3);
+      });
+    }
+  }
+
+  /** Slow breath in and out (filtered noise swell). */
+  breath(duration = 2.2) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const n = this._noise(false);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.6;
+    bp.frequency.setValueAtTime(500, t);
+    bp.frequency.linearRampToValueAtTime(900, t + duration * 0.45);
+    bp.frequency.linearRampToValueAtTime(400, t + duration);
+    n.connect(bp);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.09, t + duration * 0.4);
+    g.gain.linearRampToValueAtTime(0.02, t + duration * 0.55);
+    g.gain.linearRampToValueAtTime(0.07, t + duration * 0.75);
+    g.gain.linearRampToValueAtTime(0.0001, t + duration);
+    bp.connect(g).connect(this.master);
+    n.start(t); n.stop(t + duration + 0.1);
+  }
 }

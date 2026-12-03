@@ -1,5 +1,9 @@
 // src/scenario.js
 
+// The guide's name, shown on subtitles and the finale. (The museum itself is
+// the MNÉMO Sanctuary.)
+export const GUIDE_NAME = 'Atlas';
+
 export const mnemo = {
   prologue: [
     "December 3, 2026. Query intercepted.",
