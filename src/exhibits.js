@@ -252,6 +252,247 @@ const HOLOGRAMS = {
   },
 };
 
+// Holograms for the scenario's inventions (SCENARIO.md, halls 1–5).
+Object.assign(HOLOGRAMS, {
+  dome(m) { // Le Sanctuaire MNÉMO
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), m.wire));
+    const base = both(new THREE.CylinderGeometry(0.3, 0.32, 0.04, 24), m);
+    g.add(base);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.2, 6), m.solid);
+    spire.position.y = 0.37;
+    g.add(spire);
+    g.position.y = -0.12;
+    return { object: g, update: (t) => { g.rotation.y = t * 0.3; spire.material.opacity = 0.4 + Math.sin(t * 3) * 0.3; } };
+  },
+  bolt(m) { // supraconducteur : aimant en lévitation au-dessus d'un disque
+    const g = new THREE.Group();
+    const disk = both(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 32), m);
+    disk.position.y = -0.2;
+    g.add(disk);
+    const cube = both(new THREE.BoxGeometry(0.16, 0.16, 0.16), m);
+    g.add(cube);
+    const field = [];
+    for (let i = 0; i < 3; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.14 + i * 0.06, 0.004, 6, 48), m.wire);
+      r.rotation.x = Math.PI / 2;
+      r.position.y = -0.17;
+      g.add(r); field.push(r);
+    }
+    return { object: g, update: (t) => { cube.position.y = 0.02 + Math.sin(t * 2) * 0.04; cube.rotation.y = t; field.forEach((r, i) => { r.position.y = -0.17 + ((t * 0.3 + i / 3) % 1) * 0.15; }); } };
+  },
+  tree(m) { // La Ceinture verte
+    const g = new THREE.Group();
+    const trunk = both(new THREE.CylinderGeometry(0.02, 0.035, 0.3, 8), m);
+    trunk.position.y = -0.18;
+    g.add(trunk);
+    const crowns = [];
+    [[0, 0.05, 0, 0.16], [-0.1, -0.02, 0.05, 0.11], [0.1, 0, -0.04, 0.12], [0, 0.17, 0, 0.1]].forEach(([x, y, z, r]) => {
+      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m.wire);
+      c.position.set(x, y, z);
+      g.add(c); crowns.push(c);
+    });
+    return { object: g, update: (t) => { g.rotation.y = t * 0.4; crowns.forEach((c, i) => c.scale.setScalar(1 + Math.sin(t * 2 + i) * 0.05)); } };
+  },
+  signal(m) { // Le Signal égaré : antenne + ondes
+    const g = new THREE.Group();
+    const mast = both(new THREE.CylinderGeometry(0.01, 0.03, 0.45, 6), m);
+    mast.position.y = -0.1;
+    g.add(mast);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3), m.wire);
+    dish.position.y = 0.13;
+    dish.rotation.x = Math.PI;
+    g.add(dish);
+    const waves = [];
+    for (let i = 0; i < 3; i++) {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.004, 6, 40, Math.PI), m.solid.clone());
+      w.material.opacity = 1;
+      w.position.y = 0.2;
+      g.add(w); waves.push(w);
+    }
+    return { object: g, update: (t) => { waves.forEach((w, i) => { const k = (t * 0.6 + i / 3) % 1; w.scale.setScalar(0.5 + k * 2.2); w.material.opacity = 1 - k; }); g.rotation.y = t * 0.3; } };
+  },
+  whale(m) { // L'Oreille des baleines
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 10), m.wire);
+    body.scale.set(2.4, 0.9, 1);
+    g.add(body);
+    const tail = both(new THREE.ConeGeometry(0.09, 0.18, 3), m);
+    tail.rotation.z = Math.PI / 2;
+    tail.position.x = -0.34;
+    tail.scale.set(1, 1, 0.25);
+    g.add(tail);
+    const song = [];
+    for (let i = 0; i < 4; i++) {
+      const s = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.003, 4, 24), m.solid.clone());
+      s.material.opacity = 1;
+      s.position.set(0.32, 0.02, 0);
+      s.rotation.y = Math.PI / 2;
+      g.add(s); song.push(s);
+    }
+    return { object: g, update: (t) => { g.rotation.y = t * 0.5; g.position.y = Math.sin(t) * 0.04; tail.rotation.y = Math.sin(t * 3) * 0.4; song.forEach((s, i) => { const k = (t * 0.5 + i / 4) % 1; s.position.x = 0.32 + k * 0.3; s.scale.setScalar(1 + k * 2); s.material.opacity = 1 - k; }); } };
+  },
+  tablet(m) { // Le Tuteur de chaque enfant
+    const g = new THREE.Group();
+    g.add(both(new THREE.BoxGeometry(0.5, 0.34, 0.025), m));
+    const lines = [];
+    for (let i = 0; i < 4; i++) {
+      const l = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.025), m.solid.clone());
+      l.material.opacity = 0.8;
+      l.position.set(0, 0.1 - i * 0.065, 0.02);
+      g.add(l); lines.push(l);
+    }
+    const sun = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 1), m.wire);
+    sun.position.set(0.2, 0.25, 0);
+    g.add(sun);
+    g.rotation.x = -0.3;
+    return { object: g, update: (t) => { g.rotation.y = Math.sin(t * 0.5) * 0.7; lines.forEach((l, i) => { l.scale.x = 0.3 + 0.7 * (((t * 0.5 - i * 0.25) % 1 + 1) % 1); }); } };
+  },
+  bike(m) { // Le Vélo-pompe
+    const g = new THREE.Group();
+    const wheels = [];
+    for (const x of [-0.2, 0.2]) {
+      const w = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.008, 6, 32), m.wire);
+      const spokes = new THREE.Mesh(new THREE.CircleGeometry(0.12, 8), m.wire);
+      const wg = new THREE.Group();
+      wg.add(w, spokes);
+      wg.position.x = x;
+      g.add(wg); wheels.push(wg);
+    }
+    const pts = [new THREE.Vector3(-0.2, 0, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(-0.05, 0.18, 0), new THREE.Vector3(-0.2, 0, 0),
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.12, 0.18, 0), new THREE.Vector3(-0.05, 0.18, 0), new THREE.Vector3(0.12, 0.18, 0), new THREE.Vector3(0.2, 0, 0)];
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m.line));
+    const drops = [];
+    for (let i = 0; i < 5; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.015, 6, 6), m.solid.clone());
+      d.material.opacity = 1;
+      g.add(d); drops.push(d);
+    }
+    g.position.y = -0.05;
+    return { object: g, update: (t) => { wheels.forEach((w) => { w.rotation.z = -t * 3; }); g.rotation.y = t * 0.4; drops.forEach((d, i) => { const k = (t * 0.8 + i / 5) % 1; d.position.set(0.25 + k * 0.1, 0.05 - k * k * 0.3, 0); d.material.opacity = 1 - k; }); } };
+  },
+  drone(m) { // Le Grand Nettoyage : drone marin
+    const g = new THREE.Group();
+    g.add(both(new THREE.BoxGeometry(0.34, 0.06, 0.18), m));
+    const rotors = [];
+    for (const [x, z] of [[-0.2, -0.13], [0.2, -0.13], [-0.2, 0.13], [0.2, 0.13]]) {
+      const r = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), m.wire);
+      r.rotation.x = -Math.PI / 2;
+      r.position.set(x, 0.05, z);
+      g.add(r); rotors.push(r);
+    }
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7, 10, 10), m.wire);
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -0.25;
+    sea.material = sea.material.clone();
+    sea.material.opacity = 0.4;
+    g.add(sea);
+    return { object: g, update: (t) => { rotors.forEach((r) => { r.rotation.z = t * 20; }); g.rotation.y = t * 0.5; g.children[0].position.y = Math.sin(t * 2) * 0.03; } };
+  },
+  bone(m) { // La Colle ratée
+    const g = new THREE.Group();
+    const half = (s) => {
+      const h = new THREE.Group();
+      const shaft = both(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 10), m);
+      shaft.position.y = s * 0.11;
+      const knob1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), m.wire);
+      const knob2 = knob1.clone();
+      knob1.position.set(-0.035, s * 0.24, 0);
+      knob2.position.set(0.035, s * 0.24, 0);
+      h.add(shaft, knob1, knob2);
+      return h;
+    };
+    const top = half(1), bottom = half(-1);
+    g.add(top, bottom);
+    const glue = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 24), m.solid.clone());
+    glue.material.opacity = 0.9;
+    glue.rotation.x = Math.PI / 2;
+    g.add(glue);
+    g.rotation.z = 0.5;
+    return { object: g, update: (t) => { const k = Math.max(0, Math.sin(t * 0.8)); top.position.y = (1 - k) * 0.06; bottom.position.y = -(1 - k) * 0.06; glue.scale.setScalar(0.6 + k * 0.6); g.rotation.y = t * 0.4; } };
+  },
+  leaf(m) { // La Plante de bureau
+    const g = new THREE.Group();
+    const pot = both(new THREE.CylinderGeometry(0.1, 0.07, 0.12, 12), m);
+    pot.position.y = -0.22;
+    g.add(pot);
+    const fronds = [];
+    for (let i = 0; i < 5; i++) {
+      const s = new THREE.Shape();
+      s.moveTo(0, 0);
+      s.quadraticCurveTo(0.06, 0.15, 0, 0.32);
+      s.quadraticCurveTo(-0.06, 0.15, 0, 0);
+      const f = both(new THREE.ShapeGeometry(s, 6), m);
+      const pivot = new THREE.Group();
+      pivot.position.y = -0.16;
+      pivot.rotation.set(0, i * 1.26, 0.35);
+      pivot.add(f);
+      g.add(pivot); fronds.push(pivot);
+    }
+    const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.03), m.solid.clone());
+    spark.material.opacity = 1;
+    g.add(spark);
+    return { object: g, update: (t) => { g.rotation.y = t * 0.3; fronds.forEach((f, i) => { f.rotation.z = 0.35 + Math.sin(t + i) * 0.08; }); spark.position.set(Math.cos(t * 2) * 0.15, 0.1 + Math.sin(t * 3) * 0.05, Math.sin(t * 2) * 0.15); } };
+  },
+  band(m) { // Le Pansement qui parle
+    const g = new THREE.Group();
+    g.add(both(new THREE.BoxGeometry(0.46, 0.14, 0.01), m));
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.1), new THREE.MeshBasicMaterial({ color: 0xff3355, transparent: true, opacity: 0.2, toneMapped: false, side: THREE.DoubleSide }));
+    pad.position.z = 0.007;
+    g.add(pad);
+    return { object: g, update: (t) => { g.rotation.y = Math.sin(t * 0.6) * 1.2; g.rotation.z = 0.3; pad.material.opacity = 0.15 + Math.max(0, Math.sin(t * 1.5)) * 0.8; } };
+  },
+  petri(m) { // Le Moisi guérisseur
+    const g = new THREE.Group();
+    g.add(both(new THREE.CylinderGeometry(0.25, 0.25, 0.05, 32, 1, true), m));
+    const lid = new THREE.Mesh(new THREE.CircleGeometry(0.25, 32), m.solid);
+    lid.rotation.x = -Math.PI / 2;
+    lid.position.y = -0.024;
+    g.add(lid);
+    const spots = [];
+    for (let i = 0; i < 9; i++) {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(0.02 + Math.random() * 0.03, 10), m.wire);
+      s.rotation.x = -Math.PI / 2;
+      s.position.set((Math.random() - 0.5) * 0.3, -0.02, (Math.random() - 0.5) * 0.3);
+      g.add(s); spots.push(s);
+    }
+    g.rotation.x = 0.5;
+    return { object: g, update: (t) => { g.rotation.y = t * 0.4; spots.forEach((s, i) => s.scale.setScalar(0.6 + Math.sin(t + i) * 0.4 + 0.4)); } };
+  },
+  map(m) { // La Carte ouverte
+    const g = new THREE.Group();
+    const panels = [];
+    for (let i = 0; i < 3; i++) {
+      const p = both(new THREE.PlaneGeometry(0.16, 0.36, 3, 6), m);
+      p.position.x = (i - 1) * 0.165;
+      p.rotation.y = (i - 1) * 0.35;
+      g.add(p); panels.push(p);
+    }
+    const pts = [];
+    for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3((Math.random() - 0.5) * 0.44, (Math.random() - 0.5) * 0.3, 0.02));
+    const route = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m.line);
+    g.add(route);
+    const pin = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.06, 8), m.solid.clone());
+    pin.material.opacity = 1;
+    pin.rotation.x = Math.PI;
+    g.add(pin);
+    return { object: g, update: (t) => { g.rotation.y = Math.sin(t * 0.5) * 0.6; const k = Math.floor(t) % pts.length; pin.position.copy(pts[k]).setZ(0.05); pin.position.y += 0.05 + Math.abs(Math.sin(t * 3)) * 0.03; } };
+  },
+  bottle(m) { // La Gourde purificatrice
+    const g = new THREE.Group();
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const y = i / 10;
+      const r = y < 0.75 ? 0.1 : 0.1 - (y - 0.75) * 0.24;
+      pts.push(new THREE.Vector2(Math.max(r, 0.03), y * 0.5 - 0.25));
+    }
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 16), m.wire));
+    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 16), m.solid.clone());
+    g.add(water);
+    return { object: g, update: (t) => { g.rotation.y = t * 0.5; const lvl = 0.2 + (Math.sin(t * 0.7) * 0.5 + 0.5) * 0.3; water.scale.y = lvl; water.position.y = -0.24 + lvl / 2; water.material.opacity = 0.25 + (Math.sin(t * 0.7) * 0.5 + 0.5) * 0.5; } };
+  },
+});
+
 // ---------------------------------------------------------------- helpers
 let beamAlpha;
 function beamAlphaMap() {
@@ -268,26 +509,41 @@ function beamAlphaMap() {
   return beamAlpha;
 }
 
-function labelTexture(ex, color) {
+function makeLabel() {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 160;
-  const g = c.getContext('2d');
-  const accent = '#' + new THREE.Color(color).getHexString();
-  g.fillStyle = 'rgba(8,8,12,0.82)';
-  g.beginPath();
-  g.roundRect(6, 6, 500, 148, 28);
-  g.fill();
-  g.textAlign = 'center';
-  g.fillStyle = accent;
-  g.font = '600 40px system-ui, sans-serif';
-  g.fillText(ex.year, 256, 56);
-  g.fillStyle = '#f2efe8';
-  g.font = '44px Georgia, serif';
-  g.fillText(ex.title, 256, 118, 490);
+  c.width = 640; c.height = 200;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+function drawLabel(tex, ex, color, visited) {
+  const c = tex.image;
+  const g = c.getContext('2d');
+  const accent = '#' + new THREE.Color(color).getHexString();
+  g.clearRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(8,8,12,0.85)';
+  g.beginPath();
+  g.roundRect(6, 6, 628, 188, 30);
+  g.fill();
+  if (visited) {
+    g.strokeStyle = accent;
+    g.lineWidth = 4;
+    g.stroke();
+  }
+  g.textAlign = 'center';
+  g.fillStyle = accent;
+  g.font = '600 36px system-ui, sans-serif';
+  g.fillText(`${visited ? '✓  ' : ''}${ex.year}${ex.tag ? ` · ${ex.tag.toUpperCase()}` : ''}`, 320, 62, 600);
+  g.fillStyle = '#f2efe8';
+  g.font = '50px Georgia, serif';
+  g.fillText(ex.title, 320, 140, 600);
+  tex.needsUpdate = true;
+}
+
+// Ceiling spot cone ("emplacements éclairés par un spot")
+const spotGeo = new THREE.CylinderGeometry(0.08, 0.55, 2.45, 32, 1, true);
+spotGeo.translate(0, -1.225, 0);
 
 const pedestalGeo = new THREE.CylinderGeometry(0.32, 0.38, 0.95, 32);
 const pedestalMat = new THREE.MeshStandardMaterial({ color: 0x1a1a20, metalness: 0.7, roughness: 0.35 });
@@ -341,11 +597,23 @@ export class Exhibit {
     this.holoPivot.add(holo.object);
     root.add(this.holoPivot);
 
-    this.labelMat = new THREE.SpriteMaterial({ map: labelTexture(data, color), transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+    this.color = color;
+    this.labelTex = makeLabel();
+    drawLabel(this.labelTex, data, color, false);
+    this.labelMat = new THREE.SpriteMaterial({ map: this.labelTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     const label = new THREE.Sprite(this.labelMat);
-    label.scale.set(0.9, 0.28, 1);
-    label.position.y = 2.15;
+    label.scale.set(1.0, 0.3125, 1);
+    label.position.y = 2.2;
     root.add(label);
+
+    // Spot from the ceiling onto the pedestal
+    this.spotMat = new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0, alphaMap: beamAlphaMap(),
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    const spotCone = new THREE.Mesh(spotGeo, this.spotMat);
+    spotCone.position.y = 3.4;
+    root.add(spotCone);
 
     this._world = new THREE.Vector3();
   }
@@ -376,7 +644,12 @@ export class Exhibit {
   }
 
   markVisited() {
+    if (this.visited) return;
     this.visited = true;
+    drawLabel(this.labelTex, this.data, this.color, true);
+    const c = new THREE.Color(this.color);
+    gsap.fromTo(this.ringMat.color, { r: 1, g: 1, b: 1 }, { r: c.r, g: c.g, b: c.b, duration: 1.2 });
+    gsap.fromTo(this.ringMat, { opacity: 1 }, { opacity: 1, duration: 0.1 });
   }
 
   update(t, dt, distance, focused) {
@@ -390,5 +663,132 @@ export class Exhibit {
       this.holo.object.scale.setScalar(s);
     }
     this.beamMat.opacity = this.beam * (0.16 + this.focus * 0.1 + Math.sin(t * 6) * 0.02);
+    // the spot is always faintly on (draws the eye), brighter once revealed
+    this.spotMat.opacity = 0.05 + this.beam * 0.07 + (this.visited ? 0.03 : 0);
+  }
+}
+
+// ---------------------------------------------------------------- Borne
+// Survival terminal of the Stabilisation Chamber (hall 0). Same interface as
+// Exhibit, but it's a kiosk with a slanted screen instead of a hologram.
+const kioskMat = new THREE.MeshStandardMaterial({ color: 0x15151b, metalness: 0.75, roughness: 0.3 });
+const kioskBodyGeo = new THREE.BoxGeometry(0.56, 1.0, 0.36);
+const kioskHeadGeo = new THREE.BoxGeometry(0.72, 0.06, 0.5);
+
+export class Borne {
+  constructor(data, color, spot, promptText = '') {
+    this.data = data;
+    this.color = color;
+    this.promptText = promptText;
+    this.revealed = false;
+    this.visited = false;
+    this.focus = 0;
+
+    const root = new THREE.Group();
+    root.name = `Borne_${data.borne}`;
+    root.position.copy(spot);
+    // face the middle of the corridor
+    root.rotation.y = spot.z > 0 ? Math.PI : 0;
+    this.root = root;
+
+    this.pedestal = new THREE.Mesh(kioskBodyGeo, kioskMat);
+    this.pedestal.position.y = 0.5;
+    root.add(this.pedestal);
+    const head = new THREE.Mesh(kioskHeadGeo, kioskMat);
+    head.position.set(0, 1.03, 0.04);
+    head.rotation.x = -0.6;
+    root.add(head);
+
+    // screen
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 640; this.canvas.height = 420;
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.screenMat = new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false });
+    this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.42), this.screenMat);
+    this.screen.position.set(0, 1.07, 0.08);
+    this.screen.rotation.x = -0.6;
+    root.add(this.screen);
+
+    // glow strip at the base + vertical light
+    this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3355), toneMapped: false });
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.02, 0.38), this.glowMat);
+    strip.position.y = 0.02;
+    root.add(strip);
+    this.spotMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.06, alphaMap: beamAlphaMap(),
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    const spotMesh = new THREE.Mesh(spotGeo, this.spotMat);
+    spotMesh.position.y = 3.4;
+    root.add(spotMesh);
+
+    this._world = new THREE.Vector3();
+    this._t = 0;
+    this.draw(0);
+  }
+
+  worldCenter() { return this.screen.getWorldPosition(this._world); }
+
+  draw(t) {
+    const g = this.canvas.getContext('2d');
+    const w = 640, h = 420;
+    const ok = this.visited;
+    const accent = ok ? '#6dffb0' : '#ff4d6a';
+    g.fillStyle = '#06080d';
+    g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.12;
+    g.fillStyle = accent;
+    for (let y = (t * 40) % 6; y < h; y += 6) g.fillRect(0, y, w, 2);
+    g.globalAlpha = 1;
+    g.strokeStyle = accent;
+    g.lineWidth = 6;
+    g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = accent;
+    g.font = '600 26px ui-monospace, Consolas, monospace';
+    g.fillText(`BORNE DE SURVIE 0${this.data.borne}`, 40, 66);
+    g.font = '700 64px ui-monospace, Consolas, monospace';
+    g.fillStyle = '#f2efe8';
+    g.fillText(this.data.year, 40, 160, 560);
+    g.font = '34px Georgia, serif';
+    g.fillText(this.data.title, 40, 230, 560);
+    g.font = '24px ui-monospace, Consolas, monospace';
+    g.fillStyle = 'rgba(242,239,232,0.6)';
+    if (this.data.borne === 1 && this.promptText) {
+      const p = this.promptText.length > 34 ? `${this.promptText.slice(0, 33)}…` : this.promptText;
+      g.fillText(`> « ${p} »`, 40, 280, 560);
+    } else {
+      g.fillText(this.data.tag.toUpperCase(), 40, 280, 560);
+    }
+    g.fillStyle = accent;
+    g.font = '600 30px ui-monospace, Consolas, monospace';
+    const blink = Math.floor(t * 2) % 2 === 0;
+    g.fillText(ok ? '■ ACTIVÉE ✓' : (blink ? '▶ ACTIVER  [E]' : '  ACTIVER  [E]'), 40, 370);
+    this.tex.needsUpdate = true;
+  }
+
+  setPrompt(text) { this.promptText = text; this.draw(this._t); }
+
+  reveal() { this.revealed = true; }
+  hide() { this.revealed = false; }
+
+  markVisited() {
+    if (this.visited) return;
+    this.visited = true;
+    this.glowMat.color.set(0x6dffb0);
+    gsap.fromTo(this.spotMat, { opacity: 0.5 }, { opacity: 0.1, duration: 1.2 });
+    this.draw(this._t);
+  }
+
+  update(t, dt, distance, focused) {
+    this._t = t;
+    if (distance < REVEAL_DIST) this.reveal(); else this.hide();
+    this.focus = THREE.MathUtils.lerp(this.focus, focused ? 1 : 0, 1 - Math.exp(-dt * 8));
+    // redraw ~8×/s while nearby (scanlines / blinking)
+    if (distance < REVEAL_DIST + 3 && Math.floor(t * 8) !== this._lastDraw) {
+      this._lastDraw = Math.floor(t * 8);
+      this.draw(t);
+    }
+    this.screen.scale.setScalar(1 + this.focus * 0.04);
   }
 }

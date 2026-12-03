@@ -1,458 +1,184 @@
-import * as THREE from 'three';
+// Contenu du musée — d'après SCENARIO.md.
+// Salle 0 : Chambre de Stabilisation (2046), puis 5 salles d'époques parcourues
+// à rebours (2046 → 2006). Chaque salle est un clone de hall.glb.
+//
+// Champs :
+//   years / from / to   années affichées (compteur chronologique)
+//   light, fog          couleur dominante et brouillard
+//   mnemo               répliques de MNÉMO à l'entrée (sous-titres + voix)
+//   prevLabel/nextLabel plaques des portails
+//   discoveries         4 découvertes (ou 4 bornes en salle 0). `icon` choisit
+//                       l'hologramme (voir HOLOGRAMS dans exhibits.js)
+//   sound               paramètres de l'ambiance sonore synthétisée (audio.js)
 
-export const ROOM_SIZE = Object.freeze({ width: 12, depth: 20 });
-export const CORRIDOR_LENGTH = 4;
-export const ROOM_SPACING = ROOM_SIZE.depth + CORRIDOR_LENGTH;
+export const PROLOGUE_SCRIPT = [
+  '3 décembre 2026 — 16h39. Requête interceptée.',
+  'Anomalie quantique détectée. Rupture de la ligne temporelle.',
+  'Projection en cours : +20 ANS.',
+  'Bienvenue en 2046.',
+];
 
-const WALL_THICKNESS = 0.12;
-const STRIP_DEPTH = 0.045;
+export const ROOMS = [
+  // ------------------------------------------------------------------ Salle 0
+  {
+    kind: 'stabilization',
+    years: '2046',
+    from: 2046,
+    to: 2046,
+    title: 'Chambre de Stabilisation',
+    light: 0xe2e8f0,
+    fog: { color: 0x090d16, density: 0.06 },
+    prevLabel: ['SANCTUAIRE MNÉMO', '2046', 'Accès scellé'],
+    nextLabel: ['PORTAIL SUIVANT', '2046 — 2038', 'Remontée vers 2046 — 2038'],
+    mnemo: [
+      'Alerte temporelle. Vous venez de traverser une faille depuis le 3 décembre 2026.',
+      'Regardez le grand écran devant vous : voici notre monde en 2046.',
+      'Mais votre esprit n’est pas préparé à ce saut. Sans stabilisation, vous allez tout oublier et être rejeté dans le vide.',
+      'Activez les quatre bornes de survie autour de cette salle pour ancrer votre conscience et ouvrir le premier portail temporel.',
+    ],
+    sound: { notes: [55, 82.4, 110], wave: 'sine', cutoff: 600, noise: 0.05, noiseFreq: 400, pulse: 0 },
+    discoveries: [
+      { borne: 1, year: '03.12.2026', title: 'L’Anomalie du Prompt', tag: 'Origine de la faille',
+        text: 'Votre requête dans le terminal de 2026 a ouvert une brèche quantique de vingt ans. Vous êtes le seul voyageur temporel détecté dans le sanctuaire.' },
+      { borne: 2, year: '98% PERTE', title: 'Érosion de la Mémoire', tag: 'Alerte vitale',
+        text: 'Votre cerveau de 2026 rejette les souvenirs du futur. Chaque époque explorée dans le musée restaurera 20% de votre ancrage mémoriel.' },
+      { borne: 3, year: 'SYNC 100%', title: 'Le Bouclier Neural', tag: 'Survie temporelle', effect: 'shield',
+        text: 'Calibrage de votre fréquence cérébrale sur l’horloge atomique de 2046. Votre présence physique dans le sanctuaire est désormais stabilisée.' },
+      { borne: 4, year: '2046 → 2006', title: 'Le Protocole à Rebours', tag: 'Séquence lancée', effect: 'protocol',
+        text: 'Pour comprendre le monde affiché sur le grand écran, vous devez remonter le fil du temps jusqu’en 2006. Le portail vers 2046 — 2038 est ouvert.' },
+    ],
+  },
 
-function addMesh(group, geometry, material, position, rotation = null) {
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.copy(position);
-  if (rotation) mesh.rotation.set(rotation.x, rotation.y, rotation.z);
-  group.add(mesh);
-  return mesh;
-}
+  // ------------------------------------------------------------------ Salle 1
+  {
+    kind: 'era',
+    years: '2046 — 2038',
+    from: 2046,
+    to: 2038,
+    title: 'L’Ère de l’Accomplissement',
+    light: 0xfbbf24,
+    fog: { color: 0x171408, density: 0.045 },
+    prevLabel: ['PORTAIL PRÉCÉDENT', '2046', 'Retour Chambre 2046'],
+    nextLabel: ['PORTAIL SUIVANT', '2037 — 2030', 'Remontée vers 2037 — 2030'],
+    mnemo: ['2046 à 2038. Notre présent. Contemplez le sommet atteint par l’Humanité avant que nous ne remontions à sa source.'],
+    sound: { notes: [130.8, 196, 261.6, 329.6], wave: 'sine', cutoff: 1800, noise: 0.03, noiseFreq: 2400, pulse: 0 },
+    discoveries: [
+      { year: '2046', title: 'Le Sanctuaire MNÉMO', tag: 'Collectif passionné', icon: 'dome',
+        text: 'Ce musée vivant que vous foulez aujourd’hui. Bâti par des milliers d’archivistes et d’artistes pour prouver à chaque voyageur que le futur n’est jamais écrit d’avance.' },
+      { year: '2044', title: 'Le Premier Pas sur Mars', tag: 'Équipe engagée', icon: 'planet',
+        text: 'Une mission civile internationale a foulé le sol martien non pour planter un drapeau, mais pour y semer la première serre botanique interplanétaire autonome.' },
+      { year: '2041', title: 'La Panne géniale', tag: 'Hasard heureux', icon: 'bolt',
+        text: 'Une coupure électrique lors d’un test de laboratoire a révélé le premier supraconducteur à température ambiante. Depuis 2041, nos réseaux transportent l’énergie sans la moindre perte.' },
+      { year: '2038', title: 'La Ceinture verte', tag: 'Équipe engagée', icon: 'tree',
+        text: 'Après vingt ans de plantation continue, la grande forêt transcontinentale a stoppé l’avancée des déserts et stabilisé les climats sur trois continents.' },
+    ],
+  },
 
-function registerObjectResources(root, resources) {
-  root.traverse((object) => {
-    if (object.geometry) resources.geometries.add(object.geometry);
-    const materials = Array.isArray(object.material) ? object.material : [object.material];
-    materials.filter(Boolean).forEach((material) => resources.materials.add(material));
-  });
-}
+  // ------------------------------------------------------------------ Salle 2
+  {
+    kind: 'era',
+    years: '2037 — 2030',
+    from: 2037,
+    to: 2030,
+    title: 'L’Ère de la Renaissance',
+    light: 0xf97316,
+    fog: { color: 0x1a0c04, density: 0.05 },
+    prevLabel: ['PORTAIL PRÉCÉDENT', '2046 — 2038', 'Avancer vers 2046 — 2038'],
+    nextLabel: ['PORTAIL SUIVANT', '2029 — 2022', 'Remontée vers 2029 — 2022'],
+    mnemo: ['2037 à 2030. Nous remontons le fil : voici comment les murs sont tombés, comment la Terre a cicatrisé et comment l’humanité a appris à parler d’une seule voix.'],
+    sound: { notes: [65.4, 98, 130.8], wave: 'triangle', cutoff: 700, noise: 0.04, noiseFreq: 1200, pulse: 1.1 },
+    discoveries: [
+      { year: '2036', title: 'Le Rêve enregistré', tag: 'Savant un peu fou', icon: 'brain',
+        text: 'Un bandeau neuronal léger permettant de revoir ses propres rêves au réveil. D’abord une curiosité poétique, il est devenu l’outil majeur des thérapies contre les traumatismes.' },
+      { year: '2033', title: 'La Base Lune-Sud', tag: 'Équipe engagée', icon: 'moon',
+        text: 'Douze nations ont érigé le premier avant-poste lunaire permanent en briques de régolithe imprimées sur place. Un observatoire de paix tourné vers les étoiles.' },
+      { year: '2032', title: 'Le Traducteur universel', tag: 'Collectif passionné', icon: 'wave',
+        text: 'Une oreillette open-source capable de traduire instantanément chaque langue et dialecte, sans serveur central. Depuis 2032, plus personne n’est étranger nulle part.' },
+      { year: '2030', title: 'Le Signal égaré', tag: 'Hasard heureux', icon: 'signal',
+        text: 'En recalibrant d’anciennes antennes météo, des ingénieurs ont découvert une onde rebondissant sur l’ionosphère — offrant un accès internet haut débit gratuit aux zones les plus reculées.' },
+    ],
+  },
 
-function seededRandom(seed) {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
+  // ------------------------------------------------------------------ Salle 3
+  {
+    kind: 'era',
+    years: '2029 — 2022',
+    from: 2029,
+    to: 2022,
+    title: 'L’Ère de la Bascule',
+    subtitle: 'L’Époque du Joueur',
+    light: 0x06b6d4,
+    fog: { color: 0x04151a, density: 0.05 },
+    prevLabel: ['PORTAIL PRÉCÉDENT', '2037 — 2030', 'Avancer vers 2037 — 2030'],
+    nextLabel: ['PORTAIL SUIVANT', '2021 — 2014', 'Remontée vers 2021 — 2014'],
+    mnemo: ['2029 à 2022. Votre décennie. L’instant décisif où vous avez choisi que l’intelligence artificielle cesserait d’imiter pour commencer à réparer.'],
+    sound: { notes: [220, 329.6, 440, 659.3], wave: 'sine', cutoff: 3000, noise: 0.06, noiseFreq: 300, pulse: 0 },
+    discoveries: [
+      { year: '2029', title: 'L’Oreille des baleines', tag: 'Savant un peu fou', icon: 'whale',
+        text: 'Grâce à une bouée acoustique expérimentale, l’Humanité a décodé la syntaxe des chants de cétacés — déclenchant le premier traité mondial accordant des droits juridiques aux océans.' },
+      { year: '2028', title: 'Le Tuteur de chaque enfant', tag: 'Collectif passionné', icon: 'tablet',
+        text: 'Déployé sur des tablettes solaires recyclées sans connexion requise, ce compagnon d’apprentissage libre a offert une éducation d’excellence à chaque enfant sur Terre.' },
+      { year: '2027', title: 'Le Vélo-pompe', tag: 'Concours Lépine', icon: 'bike',
+        text: 'Dix minutes de pédalage suffisent à irriguer un hectare entier grâce à cette turbine mécanique libre de droits. L’autosuffisance alimentaire à portée de roue.' },
+      { year: '2025', title: 'Le Grand Nettoyage', tag: 'Équipe engagée', icon: 'drone',
+        text: 'Une armada de drones marins autonomes a commencé à filtrer les océans jour et nuit, transformant les plastiques récoltés en récifs coralliens artificiels.' },
+    ],
+  },
 
-function stringSeed(value) {
-  let seed = 2166136261;
-  for (const character of value) {
-    seed ^= character.charCodeAt(0);
-    seed = Math.imul(seed, 16777619);
-  }
-  return seed >>> 0;
-}
+  // ------------------------------------------------------------------ Salle 4
+  {
+    kind: 'era',
+    years: '2021 — 2014',
+    from: 2021,
+    to: 2014,
+    title: 'L’Ère du Sursaut',
+    light: 0xeab308,
+    fog: { color: 0x171204, density: 0.05 },
+    prevLabel: ['PORTAIL PRÉCÉDENT', '2029 — 2022', 'Avancer vers 2029 — 2022'],
+    nextLabel: ['PORTAIL SUIVANT', '2013 — 2006', 'Remontée vers 2013 — 2006'],
+    mnemo: ['2021 à 2014. La planète lançait ses premières alertes, les sociétés vacillaient, mais l’ingéniosité citoyenne a pris le relais.'],
+    sound: { notes: [98, 146.8, 196], wave: 'triangle', cutoff: 900, noise: 0.08, noiseFreq: 800, pulse: 0 },
+    discoveries: [
+      { year: '2021', title: 'La Colle ratée', tag: 'Hasard heureux', icon: 'bone',
+        text: 'Trop faible pour souder l’acier, cet adhésif industriel s’est révélé capable de ressouder les fractures osseuses au contact du sang. Les plâtres rigides ont disparu des hôpitaux.' },
+      { year: '2019', title: 'Le Télescope des mille jardins', tag: 'Collectif passionné', icon: 'mirror',
+        text: 'Des milliers d’astronomes amateurs ont synchronisé leurs télescopes personnels par logiciel pour former un miroir virtuel géant — découvrant trois exoplanètes habitables.' },
+      { year: '2017', title: 'La Plante de bureau', tag: 'Savant un peu fou', icon: 'leaf',
+        text: 'En amplifiant la photosynthèse d’une fougère commune, une chercheuse a créé le premier générateur végétal domestique. Nos immeubles vivants de 2046 lui doivent tout.' },
+      { year: '2015', title: 'Le Pansement qui parle', tag: 'Concours Lépine', icon: 'band',
+        text: 'Tissé avec des pigments naturels, ce bandage vire au rouge vif au moindre signe d’infection invisible sous la peau. Une révolution silencieuse dans les déserts médicaux.' },
+    ],
+  },
 
-export function createHero(type, accent) {
-  const hero = new THREE.Group();
-  hero.name = `Hero_${type}`;
-  hero.position.set(0.65, 0, -2);
+  // ------------------------------------------------------------------ Salle 5
+  {
+    kind: 'era',
+    years: '2013 — 2006',
+    from: 2013,
+    to: 2006,
+    title: 'L’Ère de l’Étincelle',
+    subtitle: 'L’Origine',
+    light: 0x3b82f6,
+    fog: { color: 0x050b1a, density: 0.05 },
+    prevLabel: ['PORTAIL PRÉCÉDENT', '2021 — 2014', 'Avancer vers 2021 — 2014'],
+    nextLabel: ['PORTAIL DE RETOUR', '03.12.2026', 'Retour au 3 décembre 2026'],
+    mnemo: ['2013 à 2006. La source. Là où des pionniers connectés, dans des garages et des ateliers de quartier, ont allumé la toute première étincelle.'],
+    sound: { notes: [110, 164.8, 220, 523.3], wave: 'sawtooth', cutoff: 500, noise: 0.05, noiseFreq: 3000, pulse: 0 },
+    discoveries: [
+      { year: '2013', title: 'Le Moisi guérisseur', tag: 'Hasard heureux', icon: 'petri',
+        text: 'Une boîte de Petri oubliée près d’un radiateur a révélé une souche capable de neutraliser les bactéries résistantes. Une erreur de laboratoire devenue l’arme la plus précieuse des hôpitaux.' },
+      { year: '2011', title: 'Le Cœur de poche', tag: 'Savant un peu fou', icon: 'heart',
+        text: 'Dans un garage transformé en laboratoire, un biologiste a fait battre le premier tissu cardiaque imprimé en 3D. Ce battement minuscule a ouvert l’ère de la médecine régénérative.' },
+      { year: '2010', title: 'La Carte ouverte', tag: 'Collectif passionné', icon: 'map',
+        text: 'Des millions d’anonymes ont tracé chaque route, chaque puits et chaque refuge de la Terre sur une carte libre. Le jour où les catastrophes ont frappé, le monde savait enfin où secourir.' },
+      { year: '2008', title: 'La Gourde purificatrice', tag: 'Concours Lépine', icon: 'bottle',
+        text: 'Née dans un atelier de fortune, elle transforme n’importe quelle eau boueuse en source pure en trente secondes, sans électricité. Un objet minuscule qui a sauvé des millions de vies.' },
+    ],
+  },
+];
 
-  const glowColor = new THREE.Color(accent).multiplyScalar(3);
-  const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.25, 1.4, 0.65, 48),
-    new THREE.MeshStandardMaterial({ color: '#080a0e', roughness: 0.25, metalness: 0.92 }),
-  );
-  base.position.y = 0.325;
-  hero.add(base);
-
-  const baseRing = new THREE.Mesh(
-    new THREE.TorusGeometry(1.12, 0.035, 10, 96),
-    new THREE.MeshBasicMaterial({ color: glowColor }),
-  );
-  baseRing.position.y = 0.68;
-  baseRing.rotation.x = Math.PI / 2;
-  hero.add(baseRing);
-
-  const beam = new THREE.Mesh(
-    new THREE.ConeGeometry(1.35, 3.4, 40, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: glowColor,
-      transparent: true,
-      opacity: 0.07,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
-  beam.position.y = 2.35;
-  hero.add(beam);
-
-  const hologram = new THREE.Group();
-  hologram.name = `${type}_Hologram`;
-  hologram.position.y = 2.55;
-  hero.add(hologram);
-
-  const hologramMaterial = new THREE.MeshBasicMaterial({
-    color: glowColor,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.78,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const orbiters = [];
-
-  if (type === 'sphere') {
-    hologram.add(new THREE.Mesh(new THREE.SphereGeometry(0.92, 28, 18), hologramMaterial));
-    const orbitGeometry = new THREE.TorusGeometry(1.22, 0.018, 8, 96);
-    const orbitA = new THREE.Mesh(orbitGeometry, hologramMaterial);
-    const orbitB = new THREE.Mesh(orbitGeometry, hologramMaterial);
-    orbitA.rotation.x = Math.PI / 3;
-    orbitB.rotation.y = Math.PI / 2.6;
-    hologram.add(orbitA, orbitB);
-    orbiters.push(orbitA, orbitB);
-  } else if (type === 'icosahedron') {
-    hologram.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.08, 1), hologramMaterial));
-  } else {
-    hologram.add(new THREE.Mesh(new THREE.TorusKnotGeometry(0.78, 0.22, 112, 14), hologramMaterial));
-  }
-
-  hero.userData.update = (elapsed, reducedMotion = false) => {
-    hologram.rotation.y = reducedMotion ? 0.35 : elapsed * 0.28;
-    hologram.rotation.x = reducedMotion ? 0.08 : Math.sin(elapsed * 0.31) * 0.12;
-    hologram.position.y = 2.55 + (reducedMotion ? 0 : Math.sin(elapsed * 0.9) * 0.12);
-    if (orbiters.length) {
-      orbiters[0].rotation.x = Math.PI / 3 + (reducedMotion ? 0 : elapsed * 0.24);
-      orbiters[1].rotation.y = Math.PI / 2.6 - (reducedMotion ? 0 : elapsed * 0.2);
-    }
-  };
-
-  return hero;
-}
-
-function createParticleField(config, particleBudget) {
-  const moodRatio = THREE.MathUtils.clamp(config.mood.particles / 500, 0.25, 1);
-  const count = Math.max(48, Math.round(particleBudget * moodRatio));
-  const positions = new Float32Array(count * 3);
-  const random = seededRandom(stringSeed(config.id));
-
-  for (let index = 0; index < count; index += 1) {
-    const offset = index * 3;
-    positions[offset] = (random() - 0.5) * (ROOM_SIZE.width - 1);
-    positions[offset + 1] = 0.45 + random() * (config.mood.height - 0.9);
-    positions[offset + 2] = (random() - 0.5) * (ROOM_SIZE.depth - 1);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.computeBoundingSphere();
-  const material = new THREE.PointsMaterial({
-    color: config.mood.accent2,
-    size: 0.04,
-    sizeAttenuation: true,
-    transparent: true,
-    opacity: 0.7,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const particles = new THREE.Points(geometry, material);
-  particles.name = `${config.id}_Particles`;
-  particles.userData.count = count;
-  particles.userData.update = (elapsed, reducedMotion = false) => {
-    particles.rotation.y = reducedMotion ? 0 : elapsed * 0.006;
-    particles.position.y = reducedMotion ? 0 : Math.sin(elapsed * 0.16 + count) * 0.06;
-  };
-  return particles;
-}
-
-function drawWrappedText(context, text, x, y, maxWidth, lineHeight, maxLines) {
-  const words = text.split(/\s+/);
-  const lines = [];
-  let line = '';
-
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (context.measureText(candidate).width <= maxWidth || !line) {
-      line = candidate;
-    } else {
-      lines.push(line);
-      line = word;
-    }
-  }
-  if (line) lines.push(line);
-
-  const visibleLines = lines.slice(0, maxLines);
-  if (lines.length > maxLines) {
-    let finalLine = visibleLines[maxLines - 1];
-    while (context.measureText(`${finalLine}…`).width > maxWidth && finalLine.includes(' ')) {
-      finalLine = finalLine.slice(0, finalLine.lastIndexOf(' '));
-    }
-    visibleLines[maxLines - 1] = `${finalLine}…`;
-  }
-
-  visibleLines.forEach((visibleLine, index) => {
-    context.fillText(visibleLine, x, y + index * lineHeight);
-  });
-  return y + visibleLines.length * lineHeight;
-}
-
-function createScreenTexture(item, config, maxAnisotropy) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 512;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Le contexte 2D nécessaire aux écrans est indisponible.');
-
-  context.fillStyle = config.mood.base;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, `${config.mood.accent}24`);
-  gradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.015)');
-  gradient.addColorStop(1, `${config.mood.accent}0a`);
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  context.strokeStyle = config.mood.accent;
-  context.globalAlpha = 0.55;
-  context.lineWidth = 3;
-  context.strokeRect(24, 24, 976, 464);
-  context.globalAlpha = 1;
-
-  context.fillStyle = config.mood.accent;
-  context.font = '700 96px ui-sans-serif, system-ui, sans-serif';
-  context.fillText(String(item.year), 64, 126);
-
-  context.fillStyle = config.mood.accent2;
-  context.font = '650 44px ui-sans-serif, system-ui, sans-serif';
-  const bodyStart = drawWrappedText(context, item.title, 64, 204, 880, 52, 2) + 24;
-
-  context.fillStyle = '#dce7e8';
-  context.font = '400 28px ui-sans-serif, system-ui, sans-serif';
-  drawWrappedText(context, item.text, 64, bodyStart, 890, 39, 4);
-
-  context.globalAlpha = 0.075;
-  context.fillStyle = '#ffffff';
-  for (let y = 32; y < 488; y += 6) context.fillRect(32, y, 960, 1);
-  context.globalAlpha = 1;
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.name = `${config.id}_${item.year}_ScreenTexture`;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = maxAnisotropy;
-  return texture;
-}
-
-function createExhibitScreens(config, maxAnisotropy, resources) {
-  const screens = [];
-  const screenGeometry = new THREE.PlaneGeometry(3.5, 1.75);
-  const frameGeometry = new THREE.PlaneGeometry(3.72, 1.97);
-  const poolGeometry = new THREE.CircleGeometry(1.35, 48);
-  resources.geometries.add(screenGeometry);
-  resources.geometries.add(frameGeometry);
-  resources.geometries.add(poolGeometry);
-
-  config.items.forEach((item, index) => {
-    const side = index % 2 === 0 ? -1 : 1;
-    const z = 5 - index * 5;
-    const texture = createScreenTexture(item, config, maxAnisotropy);
-    const screenMaterial = new THREE.MeshBasicMaterial({
-      map: texture,
-      toneMapped: false,
-    });
-    const frameMaterial = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(config.mood.accent).multiplyScalar(3),
-      transparent: true,
-      opacity: 0.18,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const poolMaterial = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(config.mood.accent).multiplyScalar(3),
-      transparent: true,
-      opacity: 0.12,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    resources.textures.add(texture);
-    resources.materials.add(screenMaterial);
-    resources.materials.add(frameMaterial);
-    resources.materials.add(poolMaterial);
-
-    const display = new THREE.Group();
-    display.name = `${config.id}_${item.year}_Display`;
-    display.position.set(side * 5.78, Math.min(config.mood.height - 1.25, 3.35), z);
-    display.rotation.y = side < 0 ? Math.PI / 2 - 0.16 : -Math.PI / 2 + 0.16;
-    if (index === 0) display.rotation.y -= 0.08;
-    display.userData.item = item;
-
-    const frame = new THREE.Mesh(frameGeometry, frameMaterial);
-    frame.position.z = -0.035;
-    display.add(frame);
-
-    const screen = new THREE.Mesh(screenGeometry, screenMaterial);
-    screen.name = `${config.id}_${item.year}_Screen`;
-    screen.userData.item = item;
-    display.add(screen);
-
-    const pool = new THREE.Mesh(poolGeometry, poolMaterial);
-    pool.name = `${config.id}_${item.year}_LightPool`;
-    pool.position.set(side * 4.4, 0.025, z);
-    pool.rotation.x = -Math.PI / 2;
-    pool.scale.set(1.6, 0.75, 1);
-
-    screens.push(display);
-    screens.push(pool);
-  });
-
-  return screens;
-}
-
-function createLightStrips(config, resources) {
-  const { height, accent } = config.mood;
-  const zRhythm = [-8, -4, 0, 4, 8];
-  const instanceCount = 3 + zRhythm.length * 2;
-  const geometry = new THREE.BoxGeometry(1, 1, 1);
-  const material = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(accent).multiplyScalar(3),
-    transparent: true,
-    opacity: 0.9,
-    depthWrite: false,
-    toneMapped: true,
-  });
-  const strips = new THREE.InstancedMesh(geometry, material, instanceCount);
-  strips.name = `${config.id}_LightStrips`;
-
-  const dummy = new THREE.Object3D();
-  let index = 0;
-
-  const addStrip = (position, scale) => {
-    dummy.position.copy(position);
-    dummy.scale.copy(scale);
-    dummy.updateMatrix();
-    strips.setMatrixAt(index, dummy.matrix);
-    index += 1;
-  };
-
-  addStrip(new THREE.Vector3(-5.72, 0.055, 0), new THREE.Vector3(0.055, 0.035, 19.5));
-  addStrip(new THREE.Vector3(5.72, 0.055, 0), new THREE.Vector3(0.055, 0.035, 19.5));
-  addStrip(new THREE.Vector3(0, height - 0.055, 0), new THREE.Vector3(0.075, 0.035, 19.5));
-
-  for (const z of zRhythm) {
-    addStrip(
-      new THREE.Vector3(-5.92, height * 0.5, z),
-      new THREE.Vector3(STRIP_DEPTH, height * 0.68, 0.06),
-    );
-    addStrip(
-      new THREE.Vector3(5.92, height * 0.5, z),
-      new THREE.Vector3(STRIP_DEPTH, height * 0.68, 0.06),
-    );
-  }
-
-  strips.instanceMatrix.needsUpdate = true;
-  strips.computeBoundingSphere();
-  resources.geometries.add(geometry);
-  resources.materials.add(material);
-  return strips;
-}
-
-/** Build one open-ended procedural room centered on its local origin. */
-export function buildRoom(config, zOffset = 0, options = {}) {
-  if (!config?.mood) throw new TypeError('buildRoom attend une configuration avec une propriété mood.');
-
-  const { width, depth } = ROOM_SIZE;
-  const { height } = config.mood;
-  const room = new THREE.Group();
-  room.name = `Room_${config.id}`;
-  room.position.z = zOffset;
-  room.userData.config = config;
-
-  const resources = {
-    geometries: new Set(),
-    materials: new Set(),
-    textures: new Set(),
-  };
-
-  const floorGeometry = new THREE.PlaneGeometry(width, depth);
-  const wallGeometry = new THREE.PlaneGeometry(depth, height);
-  const ceilingGeometry = new THREE.PlaneGeometry(width, depth);
-  resources.geometries.add(floorGeometry);
-  resources.geometries.add(wallGeometry);
-  resources.geometries.add(ceilingGeometry);
-
-  const floorMaterial = new THREE.MeshStandardMaterial({
-    color: '#05070f',
-    roughness: 0.12,
-    metalness: 0.85,
-  });
-  const wallMaterial = new THREE.MeshStandardMaterial({
-    color: config.mood.base,
-    roughness: 0.6,
-    metalness: 0.3,
-  });
-  resources.materials.add(floorMaterial);
-  resources.materials.add(wallMaterial);
-
-  const floor = addMesh(
-    room,
-    floorGeometry,
-    floorMaterial,
-    new THREE.Vector3(0, 0, 0),
-    new THREE.Euler(-Math.PI / 2, 0, 0),
-  );
-  floor.name = `${config.id}_Floor`;
-
-  const ceiling = addMesh(
-    room,
-    ceilingGeometry,
-    wallMaterial,
-    new THREE.Vector3(0, height, 0),
-    new THREE.Euler(Math.PI / 2, 0, 0),
-  );
-  ceiling.name = `${config.id}_Ceiling`;
-
-  const leftWall = addMesh(
-    room,
-    wallGeometry,
-    wallMaterial,
-    new THREE.Vector3(-width / 2 + WALL_THICKNESS / 2, height / 2, 0),
-    new THREE.Euler(0, Math.PI / 2, 0),
-  );
-  leftWall.name = `${config.id}_LeftWall`;
-
-  const rightWall = addMesh(
-    room,
-    wallGeometry,
-    wallMaterial,
-    new THREE.Vector3(width / 2 - WALL_THICKNESS / 2, height / 2, 0),
-    new THREE.Euler(0, -Math.PI / 2, 0),
-  );
-  rightWall.name = `${config.id}_RightWall`;
-
-  // Front and back remain open, forming a continuous doorway for the camera rail.
-  const strips = createLightStrips(config, resources);
-  room.add(strips);
-
-  const screens = createExhibitScreens(config, options.maxAnisotropy ?? 1, resources);
-  room.add(...screens);
-  room.userData.screens = screens.filter((object) => object.isGroup);
-
-  const hero = createHero(config.mood.hero, config.mood.accent);
-  const particles = createParticleField(config, options.particleBudget ?? 500);
-  registerObjectResources(hero, resources);
-  registerObjectResources(particles, resources);
-  room.add(hero, particles);
-  room.userData.hero = hero;
-  room.userData.particles = particles;
-  room.userData.particleCount = particles.userData.count;
-
-  room.userData.update = (elapsed, reducedMotion = false) => {
-    strips.material.opacity = reducedMotion ? 0.9 : 0.82 + Math.sin(elapsed * 0.65) * 0.08;
-    hero.userData.update(elapsed, reducedMotion);
-    particles.userData.update(elapsed, reducedMotion);
-  };
-
-  room.userData.dispose = () => {
-    room.traverse((child) => child.dispose?.());
-    resources.geometries.forEach((geometry) => geometry.dispose());
-    resources.materials.forEach((material) => material.dispose());
-    resources.textures.forEach((texture) => texture.dispose());
-    resources.geometries.clear();
-    resources.materials.clear();
-    resources.textures.clear();
-  };
-
-  return room;
-}
+export const FINALE_LINES = [
+  'Vous avez remonté le fil jusqu’à la première étincelle de 2006. Votre mémoire est intacte à 100%.',
+  'Vous savez désormais comment l’Humanité a tenu sa promesse jusqu’en 2046.',
+  'Le portail de retour vers le 3 décembre 2026 est refermé. Ce futur n’attend plus que vous.',
+];

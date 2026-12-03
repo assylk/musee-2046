@@ -4,10 +4,15 @@ import { gsap } from 'gsap';
 // hall.glb has one sliding door on each side wall of the corridor (model ±Z).
 // The leaf meshes are regrouped so they can slide straight up into the wall;
 // a clipping plane hides the part that would poke out above the frame.
-// Behind each door sits a "time portal" that leads to the neighbouring hall.
+// Behind each door sits a temporal portal (vortex shader) to the neighbouring
+// hall. A portal can be:
+//   'open'   – vortex in the destination's colour, you can walk through
+//   'locked' – red unstable shield: the door opens on it but it blocks you
+//   'sealed' – the door never opens (back wall of the Stabilisation Chamber)
 
 export const DOOR_X = 0.68; // door centre along the corridor (model X)
 const OPEN_DIST = 2.7; // metres from the door at which it opens
+const BUMP_DIST = 1.5; // closer than this to a locked/sealed door → "bump"
 const LIFT = 2.6; // how far the leaf slides up
 const TOP_Y = 2.52; // top of the opening: leaf is clipped above this
 
@@ -15,20 +20,17 @@ export const DOOR_DEFS = {
   // side: -1 = wall at model z ≈ -4, +1 = wall at z ≈ +4
   prev: {
     side: -1,
-    z: -3.99,
     leaf: ['yang_0220325', 'yang_0220326', 'yang_0220327', 'yang_0220328', 'yang_0220329'],
     strips: ['yang_0220319', 'yang_0220320', 'yang_0220322'],
   },
   next: {
     side: 1,
-    z: 4.0,
     leaf: ['yang_0220341', 'yang_0220342', 'yang_0220343', 'yang_0220344', 'yang_0220345'],
     strips: ['yang_0220337', 'yang_0220334', 'yang_0220335'],
   },
 };
 
-const OPEN_COLOR = new THREE.Color(0x6dffb0);
-const LOCKED_COLOR = new THREE.Color(0xff3355);
+const LOCK_COLOR = new THREE.Color(0xff2a4a);
 const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), TOP_Y);
 
 // ------------------------------------------------------------ portal shader
@@ -39,18 +41,44 @@ const portalVert = /* glsl */ `
 const portalFrag = /* glsl */ `
   uniform float uTime;
   uniform float uOpen;
+  uniform float uLock;   // 1 = red unstable shield, 0 = calm vortex
+  uniform float uFlash;  // unlock flash
   uniform vec3 uColor;
+  uniform vec3 uLockColor;
   varying vec2 vUv;
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+
   void main() {
     vec2 p = vUv - 0.5;
     p.x *= 1.1;
     float r = length(p);
     float a = atan(p.y, p.x);
+
+    // calm vortex
     float swirl = sin(a * 5.0 + r * 28.0 - uTime * 2.5) * 0.5 + 0.5;
     float rings = sin(r * 46.0 - uTime * 5.0) * 0.5 + 0.5;
     float core = smoothstep(0.32, 0.0, r);
-    vec3 col = uColor * (0.25 + 0.9 * swirl * rings) + vec3(1.0) * core * 0.9;
-    col *= smoothstep(0.75, 0.2, r);
+    vec3 vortex = uColor * (0.25 + 0.9 * swirl * rings) + vec3(1.0) * core * 0.9;
+    vortex *= smoothstep(0.75, 0.2, r);
+
+    // unstable shield: pulsing hex-ish grid + electric arcs
+    float pulse = 0.55 + 0.45 * sin(uTime * 6.0);
+    vec2 g = vUv * vec2(14.0, 13.0);
+    float gx = abs(fract(g.x + 0.5 * floor(g.y)) - 0.5);
+    float gy = abs(fract(g.y) - 0.5);
+    float grid = smoothstep(0.42, 0.5, max(gx, gy));
+    float n = noise(vec2(vUv.x * 6.0, uTime * 3.0)) ;
+    float arc = smoothstep(0.03, 0.0, abs(vUv.y - (0.2 + n * 0.6) + 0.15 * sin(vUv.x * 20.0 + uTime * 9.0)));
+    float crackle = step(0.985, hash(floor(vUv * 60.0) + floor(uTime * 20.0)));
+    vec3 shield = uLockColor * (0.25 + 0.35 * pulse + 0.5 * grid) + vec3(1.0, 0.8, 0.85) * (arc * 0.9 + crackle);
+
+    vec3 col = mix(vortex, shield, uLock) + vec3(1.0) * uFlash;
     gl_FragColor = vec4(col * uOpen, 1.0);
   }
 `;
@@ -67,20 +95,18 @@ function signTexture(lines, color) {
   g.fill();
   g.fillStyle = accent;
   g.fillRect(0, 0, 10, c.height);
-  g.fillStyle = accent;
   g.font = '600 34px system-ui, sans-serif';
   g.fillText(lines[0], 48, 84, 560);
   g.fillStyle = 'rgba(242,239,232,0.7)';
   g.font = '600 38px system-ui, sans-serif';
   g.fillText(lines[1], 48, 170, 560);
   g.fillStyle = '#f2efe8';
-  g.font = '56px Georgia, serif';
-  // wrap the title on two lines if needed
+  g.font = '50px Georgia, serif';
   const words = lines[2].split(' ');
   let line = '', y = 260;
   for (const w of words) {
     const test = line ? `${line} ${w}` : w;
-    if (g.measureText(test).width > 560 && line) { g.fillText(line, 48, y); line = w; y += 66; }
+    if (g.measureText(test).width > 560 && line) { g.fillText(line, 48, y); line = w; y += 62; }
     else line = test;
   }
   g.fillText(line, 48, y);
@@ -93,16 +119,17 @@ export class Door {
   /**
    * @param {THREE.Object3D} hall  the room's hall clone (model coordinates)
    * @param {'prev'|'next'} kind
-   * @param {object} opts { locked, portalColor, signLines, signColor }
+   * @param {object} opts { state, portalColor, signLines, signColor }
    */
-  constructor(hall, kind, { locked = false, portalColor = 0xffffff, signLines, signColor = 0xffffff }) {
+  constructor(hall, kind, { state = 'open', portalColor = 0xffffff, signLines, signColor = 0xffffff }) {
     const def = DOOR_DEFS[kind];
     this.kind = kind;
     this.side = def.side;
-    this.locked = locked;
+    this.state = state;
     this.open = 0; // 0 closed … 1 fully open (tweened)
     this.wantOpen = false;
-    this.onLockedBump = null;
+    this.onBump = null; // (door) => void — walked into a locked / sealed door
+    this.portalColor = new THREE.Color(portalColor);
 
     // --- leaf: regroup the leaf meshes under one pivot we can lift
     hall.updateMatrixWorld(true);
@@ -114,26 +141,27 @@ export class Door {
       const o = hall.getObjectByName(name);
       if (!o) { console.warn(`[musee] door mesh ${name} missing`); continue; }
       this.leaf.attach(o);
-      o.traverse((m) => {
-        if (!m.isMesh) return;
-        m.material.clippingPlanes = [clipPlane];
-      });
+      o.traverse((m) => { if (m.isMesh) m.material.clippingPlanes = [clipPlane]; });
     }
 
-    // --- light strips around the frame: show the door's state
+    // --- light strips around the frame show the door's state
     this.stripMats = [];
     for (const name of def.strips) {
-      const o = hall.getObjectByName(name);
-      o?.traverse((m) => { if (m.isMesh && m.material.emissive) this.stripMats.push(m.material); });
+      hall.getObjectByName(name)?.traverse((m) => { if (m.isMesh && m.material.emissive) this.stripMats.push(m.material); });
     }
-    this.baseStrip = new THREE.Color(signColor);
-    this.stripColor = this.baseStrip.clone();
 
     // --- portal behind the door
     this.portalMat = new THREE.ShaderMaterial({
       vertexShader: portalVert,
       fragmentShader: portalFrag,
-      uniforms: { uTime: { value: 0 }, uOpen: { value: 0 }, uColor: { value: new THREE.Color(portalColor) } },
+      uniforms: {
+        uTime: { value: 0 },
+        uOpen: { value: 0 },
+        uLock: { value: state === 'open' ? 0 : 1 },
+        uFlash: { value: 0 },
+        uColor: { value: this.portalColor.clone() },
+        uLockColor: { value: LOCK_COLOR.clone() },
+      },
       toneMapped: false,
     });
     const portal = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 2.55), this.portalMat);
@@ -157,12 +185,33 @@ export class Door {
     }
 
     this._center = new THREE.Vector2(DOOR_X, this.side * 3.6);
+    this._v2 = new THREE.Vector2();
     this._bumped = false;
-    this.setStrips(locked ? LOCKED_COLOR : this.baseStrip, locked ? 0.6 : 1);
+    this._refreshStrips();
   }
 
-  setStrips(color, intensity = 1) {
-    for (const m of this.stripMats) { m.emissive.copy(color); m.emissiveIntensity = intensity; }
+  get passable() { return this.state === 'open' && this.open > 0.75; }
+
+  _refreshStrips(intensity) {
+    let color, k;
+    if (this.state === 'open') { color = this.portalColor; k = this.wantOpen ? 2.2 : 1.2; }
+    else if (this.state === 'locked') { color = LOCK_COLOR; k = 1; }
+    else { color = LOCK_COLOR; k = 0.35; }
+    for (const m of this.stripMats) { m.emissive.copy(color); m.emissiveIntensity = intensity ?? k; }
+  }
+
+  /** Locked → open: the shield collapses into a vortex of the next era's colour. */
+  unlock() {
+    if (this.state === 'open') return;
+    this.state = 'open';
+    const u = this.portalMat.uniforms;
+    gsap.timeline()
+      .to(u.uFlash, { value: 1.5, duration: 0.25, ease: 'power2.out' })
+      .to(u.uLock, { value: 0, duration: 1.2, ease: 'power2.inOut' }, '<')
+      .to(u.uFlash, { value: 0, duration: 1.4, ease: 'power2.out' }, '>-0.6');
+    this._refreshStrips(4);
+    gsap.to({}, { duration: 1.2, onComplete: () => this._refreshStrips() });
+    this.wantOpen = false; // re-evaluate opening on next update
   }
 
   /** Snap fully open (used when the player arrives through this door). */
@@ -190,19 +239,23 @@ export class Door {
   /** @param {THREE.Vector3} local player position in hall coordinates */
   update(local, time) {
     this.portalMat.uniforms.uTime.value = time;
-    const dist = this._center.distanceTo(new THREE.Vector2(local.x, local.z));
-    const near = dist < OPEN_DIST;
+    const dist = this._center.distanceTo(this._v2.set(local.x, local.z));
+    const near = dist < OPEN_DIST && this.state !== 'sealed';
 
-    if (this.locked) {
-      if (near && !this._bumped) {
+    // walking into a door you can't pass
+    if (this.state !== 'open' && dist < BUMP_DIST) {
+      if (!this._bumped) {
         this._bumped = true;
-        this.onLockedBump?.(this);
-        // little "access denied" shake
-        gsap.fromTo(this.leaf.position, { x: -0.03 }, { x: 0, duration: 0.5, ease: 'elastic.out(3, 0.2)' });
-        gsap.fromTo(this, { flash: 3 }, { flash: 0.6, duration: 0.8, onUpdate: () => this.setStrips(LOCKED_COLOR, this.flash) });
-      } else if (!near) this._bumped = false;
-      return;
-    }
+        this.onBump?.(this);
+        if (this.state === 'sealed') {
+          gsap.fromTo(this.leaf.position, { x: -0.03 }, { x: 0, duration: 0.5, ease: 'elastic.out(3, 0.2)' });
+        }
+        const u = this.portalMat.uniforms;
+        gsap.fromTo(u.uFlash, { value: 0.6 }, { value: 0, duration: 0.5 });
+        this._refreshStrips(3);
+        gsap.to({}, { duration: 0.6, onComplete: () => this._refreshStrips() });
+      }
+    } else if (dist > BUMP_DIST + 0.5) this._bumped = false;
 
     if (near !== this.wantOpen) {
       this.wantOpen = near;
@@ -213,14 +266,12 @@ export class Door {
         ease: near ? 'power3.inOut' : 'power2.in',
         onUpdate: () => this._apply(),
       });
-      this.setStrips(near ? OPEN_COLOR : this.baseStrip, near ? 2 : 1);
+      this._refreshStrips();
     }
   }
 
   /** True when the player has walked into the open doorway. */
   crossed(local) {
-    return !this.locked && this.open > 0.75
-      && Math.abs(local.x - DOOR_X) < 1.2
-      && local.z * this.side > 3.95;
+    return this.passable && Math.abs(local.x - DOOR_X) < 1.2 && local.z * this.side > 3.95;
   }
 }

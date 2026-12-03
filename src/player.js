@@ -28,6 +28,7 @@ export class Player {
     this.onLockChange = null;
 
     this.touch = matchMedia('(pointer: coarse)').matches;
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.joy = new THREE.Vector2(); // touch joystick, -1..1
 
     this._ray = new THREE.Raycaster();
@@ -46,7 +47,10 @@ export class Player {
   // ------------------------------------------------------------------ input
   _bindKeyboard() {
     addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      if (e.target instanceof HTMLButtonElement && (e.code === 'Enter' || e.code === 'Space')) return;
       if (e.code === 'KeyE' || e.code === 'Enter') { this.onInteract?.(); return; }
+      if (e.code.startsWith('Arrow')) e.preventDefault();
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -59,13 +63,27 @@ export class Player {
       if (!this.locked) this.keys.clear();
       this.onLockChange?.(this.locked);
     });
+    // Mouse is optional: with pointer lock the mouse looks around; without it,
+    // drag with the left button to look, and a simple click captures the pointer.
+    let drag = null;
     document.addEventListener('mousemove', (e) => {
-      if (!this.locked || !this.enabled) return;
-      this.look(e.movementX * 0.0022, e.movementY * 0.0022);
+      if (!this.enabled) return;
+      if (this.locked) this.look(e.movementX * 0.0022, e.movementY * 0.0022);
+      else if (drag && (e.buttons & 1)) {
+        drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+        this.look(e.movementX * 0.004, e.movementY * 0.004);
+      }
     });
     this.dom.addEventListener('mousedown', (e) => {
       if (this.touch || e.button !== 0) return;
       if (this.locked) this.onInteract?.();
+      else drag = { moved: 0 };
+    });
+    this.dom.addEventListener('mouseup', (e) => {
+      if (this.touch || e.button !== 0 || !drag) return;
+      const click = drag.moved < 6;
+      drag = null;
+      if (click && this.enabled) this.lock();
     });
   }
 
@@ -155,10 +173,14 @@ export class Player {
     const k = this.keys;
     let fx = 0, fz = 0;
     if (this.enabled) {
-      if (k.has('KeyW') || k.has('ArrowUp') || k.has('KeyZ')) fz += 1; // Z for AZERTY
+      // event.code is the physical key: KeyW/KeyA are Z/Q on an AZERTY keyboard
+      if (k.has('KeyW') || k.has('ArrowUp')) fz += 1;
       if (k.has('KeyS') || k.has('ArrowDown')) fz -= 1;
-      if (k.has('KeyD') || k.has('ArrowRight')) fx += 1;
-      if (k.has('KeyA') || k.has('ArrowLeft') || k.has('KeyQ')) fx -= 1; // Q for AZERTY
+      if (k.has('KeyD')) fx += 1;
+      if (k.has('KeyA')) fx -= 1;
+      // arrows turn, so the whole visit works without a mouse
+      if (k.has('ArrowLeft')) this.yaw += dt * 1.9;
+      if (k.has('ArrowRight')) this.yaw -= dt * 1.9;
       fx += this.joy.x;
       fz -= this.joy.y;
     }
@@ -180,7 +202,8 @@ export class Player {
 
     const v = Math.hypot(this.velocity.x, this.velocity.z);
     this.bob += v * dt * 2.4;
-    this.bobAmount = THREE.MathUtils.lerp(this.bobAmount ?? 0, Math.min(v / WALK, 1.4), 1 - Math.exp(-dt * 6));
+    const bobTarget = this.reducedMotion ? 0 : Math.min(v / WALK, 1.4);
+    this.bobAmount = THREE.MathUtils.lerp(this.bobAmount ?? 0, bobTarget, 1 - Math.exp(-dt * 6));
     this.applyCamera();
   }
 

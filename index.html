@@ -2,36 +2,113 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#04070d" />
-    <meta
-      name="description"
-      content="Une visite immersive du Musée des réussites de l’Humanité, de 2006 à 2046."
-    />
-    <title>Musée des réussites de l’Humanité — 2046</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Musée 2046 — Les Réussites de l'Humanité</title>
+    <meta name="description" content="Nuit de l'Info 2026 : traversez le Musée des Réussites de l'Humanité, de 2046 à 2006." />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <a class="skip-link" href="#museum-intro">Aller au contenu</a>
+    <!-- Vue WebGL (filtre de synchronisation appliqué en CSS) -->
+    <canvas id="webgl" aria-label="Vue 3D du musée"></canvas>
+    <div id="interference" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="fade" aria-hidden="true"></div>
 
-    <canvas id="webgl" aria-hidden="true"></canvas>
-
-    <main id="museum-intro" class="intro" tabindex="-1">
-      <p class="intro__eyebrow">Transmission reçue · 2046</p>
-      <h1>Musée des réussites de l’Humanité</h1>
-      <p class="intro__status" aria-live="polite">Initialisation de la visite…</p>
-      <div class="intro__actions">
-        <button id="start-tour" type="button">Commencer la visite</button>
-        <span>Molette, balayage ou touches ↑ ↓</span>
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" aria-live="polite">
+      <div id="topbar">
+        <button id="btn-tour" class="chip" aria-controls="tour"><span aria-hidden="true">☰</span> Visite guidée <kbd>V</kbd></button>
+        <button id="btn-sound" class="chip" aria-pressed="true"><span id="sound-icon" aria-hidden="true">🔊</span> Son <kbd>M</kbd></button>
       </div>
-    </main>
+      <div id="chrono">
+        <div id="chrono-years">2046</div>
+        <div id="chrono-title"></div>
+        <div id="chrono-count"></div>
+      </div>
+      <div id="sync" role="meter" aria-label="Synchronisation temporelle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="sync-label">SYNCHRONISATION TEMPORELLE <span id="sync-value">0%</span></div>
+        <div class="sync-bar"><div id="sync-fill"></div></div>
+      </div>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="prompt" aria-hidden="true"></div>
+    <div id="controls-hint"></div>
+    <div id="mouse-hint">Cliquez pour piloter à la souris · Échap pour libérer</div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="room-title" aria-hidden="true"></div>
 
-    <div class="film-grain" aria-hidden="true"></div>
-    <div id="scroll" aria-hidden="true"></div>
+    <!-- Sous-titres de MNÉMO -->
+    <div id="subtitles" role="status" aria-live="polite">
+      <span class="sub-who">MNÉMO</span>
+      <p class="sub-text"></p>
+    </div>
 
-    <noscript>
-      <p class="noscript">Cette visite nécessite JavaScript. Une version texte sera ajoutée à l’étape 7.</p>
-    </noscript>
+    <!-- Cartel d'exposition (HTML pur, lisible par les lecteurs d'écran) -->
+    <div id="card" role="dialog" aria-modal="true" aria-labelledby="card-title">
+      <p class="card-year"></p>
+      <p class="card-tag"></p>
+      <h2 class="card-title" id="card-title"></h2>
+      <p class="card-text"></p>
+      <p class="card-extra"></p>
+      <p class="card-close"></p>
+    </div>
+
+    <!-- Visite guidée rapide -->
+    <aside id="tour" aria-label="Visite guidée rapide" aria-hidden="true">
+      <header>
+        <h2>Visite guidée rapide</h2>
+        <button id="tour-close" class="chip" aria-label="Fermer la visite guidée">✕</button>
+      </header>
+      <p class="tour-intro">Téléportez-vous dans une salle ou lisez directement ses cartels.</p>
+      <ol id="tour-list"></ol>
+    </aside>
+
+    <!-- ===================== PROLOGUE ===================== -->
+    <section id="prologue" aria-label="Prologue">
+      <div class="terminal">
+        <p class="term-head">TERMINAL // IA-INCONNUE v0.9 — 03.12.2026 16:39</p>
+        <form id="term-form" autocomplete="off">
+          <label for="term-input" class="term-label">Posez une question à l'inconnu...</label>
+          <div class="term-row">
+            <span class="term-caret">&gt;</span>
+            <input id="term-input" type="text" maxlength="140" spellcheck="false" placeholder=" " aria-label="Votre question" />
+            <span class="term-cursor" aria-hidden="true"></span>
+          </div>
+          <p class="term-hint">Appuyez sur Entrée</p>
+        </form>
+        <div id="term-script" aria-live="polite"></div>
+        <button id="enter" disabled>[ ENTRER DANS LE SANCTUAIRE ]</button>
+        <p id="load-status" class="term-hint">Chargement du sanctuaire…</p>
+        <p class="term-controls">ZQSD / WASD ou flèches : se déplacer · Souris (optionnelle) : regarder · E : examiner · V : visite guidée</p>
+      </div>
+    </section>
+
+    <!-- ===================== FINALE ===================== -->
+    <section id="finale" aria-label="Finale">
+      <div id="finale-warp" aria-hidden="true"></div>
+      <div class="finale-inner">
+        <div id="finale-lines" aria-live="polite"></div>
+        <div id="finale-cta">
+          <div class="cta-row">
+            <button id="btn-timeline">[ REVOIR LA CHRONOLOGIE (MODE LISTE) ]</button>
+            <button id="btn-restart">[ RECOMMENCER LE VOYAGE ]</button>
+          </div>
+          <p class="legal">Expositions fictives imaginées pour la Nuit de l'Info 2026 — Tout reste à construire.</p>
+          <p class="credits">Modèle 3D <em>Futuristic Smart Technology Exhibition Hall</em> (CGTrader) · Three.js · GSAP</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chronologie (mode liste) -->
+    <section id="timeline" aria-label="Chronologie 2006 — 2046">
+      <div class="timeline-inner">
+        <header>
+          <h2>Chronologie 2006 — 2046</h2>
+          <button id="timeline-close" class="chip" aria-label="Fermer la chronologie">✕</button>
+        </header>
+        <ol id="timeline-list"></ol>
+      </div>
+    </section>
 
     <script type="module" src="/src/main.js"></script>
   </body>

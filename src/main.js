@@ -1,173 +1,1212 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import quality from './quality.js';
-import roomConfigs from './data/rooms.json';
-import { buildRoom, ROOM_SPACING } from './rooms.js';
-import { createCameraRail } from './rail.js';
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+import { gsap } from 'gsap';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES } from './rooms.js';
+import { Player } from './player.js';
+import { Door, DOOR_X } from './doors.js';
+import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
+import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
+import { AudioFX } from './audio.js';
 
-const canvas = document.querySelector('#webgl');
-const status = document.querySelector('.intro__status');
+// Musée 2046 — see SCENARIO.md.
+// Prologue (terminal 2026) → Salle 0, Chambre de Stabilisation (4 bornes) →
+// 5 salles d'époques à rebours (2046 → 2006), each unlocked by consulting its
+// 4 discoveries → return portal → finale.
 
-function createRenderPipeline(renderer, scene, camera) {
-  if (!quality.bloom) {
-    return {
-      bloomPass: null,
-      render: () => renderer.render(scene, camera),
-      resize: () => {},
-      dispose: () => {},
-    };
+// Fast raycasts (collision + picking) through a BVH on every geometry.
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const HALL_URL = '/models/hall.glb';
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE_FOV = 75;
+const PREV_PORTAL_COLOR = 0xfbbf24; // "Portail Précédent (toujours ouvert, doré)"
+const RETURN_PORTAL_COLOR = 0xfff1c9; // "halo blanc et or intense"
+
+// ---------------------------------------------------------------------------
+// hall.glb layout, in the model's own coordinates (metres). The walkable part
+// is the corridor along +X: vestibule at x ≈ 8.4…12, escalators in the middle
+// (z ≈ -1.5…1), the big wall screen at x = -3.56 facing +X, and a sliding door
+// on each side wall at x ≈ 0.7 (z = ±4) leading to the previous / next hall.
+// ---------------------------------------------------------------------------
+const HALL = {
+  screenMesh: 'yang_0220124', // 7.2 × 2.8 m emissive panel, gets the room's content
+  screen: new THREE.Vector3(-3.56, 1.74, 0),
+  entry: new THREE.Vector3(10.2, 0, 0), // vestibule
+  keyLight: new THREE.Vector3(3, 3.1, 0),
+  screenGlow: new THREE.Vector3(-1.8, 2.2, 0),
+  mnemo: new THREE.Vector3(-1.1, 0, 0), // hologram in front of the big screen
+  orb: new THREE.Vector3(1.7, 1.95, -0.9), // MNÉMO's orb in the era halls
+  bounds: { minX: -3.2, maxX: 11.6, minZ: -3.62, maxZ: 3.62 },
+  neons: [-3.1, 4.4, 8.1], // vertical neon tubes along both side walls
+};
+// Rooms are rotated so model +X runs along world +Z: a yaw in hall
+// coordinates converts to world space by subtracting 90°.
+const yawToWorld = (localYaw) => localYaw - Math.PI / 2;
+const hex = (c) => '#' + new THREE.Color(c).getHexString();
+
+// ---------------------------------------------------------------------------
+// Renderer / scene / camera
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true; // door leaves slide up into the wall
+
+const scene = new THREE.Scene();
+const fogColor = new THREE.Color(ROOMS[0].fog.color);
+scene.fog = new THREE.FogExp2(fogColor.getHex(), ROOMS[0].fog.density);
+scene.background = fogColor;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x111118, 0.35);
+scene.add(hemi);
+
+// One shared light rig that follows the current room (constant light count:
+// no shader recompiles when moving between rooms).
+const keyLight = new THREE.PointLight(ROOMS[0].light, 0, 18, 2);
+const screenGlow = new THREE.PointLight(ROOMS[0].light, 0, 8, 2);
+scene.add(keyLight, screenGlow);
+const lights = { key: 0, glow: 0 };
+
+const camera = new THREE.PerspectiveCamera(BASE_FOV, window.innerWidth / window.innerHeight, 0.05, 120);
+const player = new Player(camera, canvas);
+const audio = new AudioFX();
+
+// ---------------------------------------------------------------------------
+// Hall model (or placeholder)
+// ---------------------------------------------------------------------------
+async function loadHallTemplate() {
+  try {
+    const gltf = await new GLTFLoader().loadAsync(HALL_URL);
+    console.info(`[musee] Loaded ${HALL_URL}`);
+    return gltf.scene;
+  } catch (err) {
+    console.warn(`[musee] ${HALL_URL} not found or invalid — using placeholder.`, err?.message ?? err);
+    return makePlaceholderHall();
+  }
+}
+
+/** Box corridor with the same key dimensions as hall.glb. */
+function makePlaceholderHall() {
+  const group = new THREE.Group();
+  group.name = 'PlaceholderHall';
+  const mat = new THREE.MeshStandardMaterial({ color: 0x2a2a30, roughness: 0.4, side: THREE.BackSide });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(15.5, 3.5, 8), mat);
+  shell.position.set(4.2, 1.75, 0);
+  group.add(shell);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.8), new THREE.MeshBasicMaterial());
+  screen.name = HALL.screenMesh;
+  screen.position.copy(HALL.screen).setX(HALL.screen.x + 0.02);
+  screen.rotation.y = Math.PI / 2;
+  group.add(screen);
+  return group;
+}
+
+function logMeshNames(root) {
+  const rows = [];
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    rows.push({ name: o.name || '(unnamed)', material: mats.map((m) => m?.name || m?.type).join(', '), vertices: o.geometry?.attributes?.position?.count ?? 0 });
+  });
+  console.groupCollapsed(`[musee] Hall meshes (${rows.length})`);
+  console.table(rows);
+  console.groupEnd();
+}
+
+/** Deep clone that also clones materials, so each room can be tinted independently. */
+function cloneWithMaterials(source) {
+  const copy = source.clone(true);
+  copy.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+  });
+  return copy;
+}
+
+// ---------------------------------------------------------------------------
+// Room placement: halls chained one model-length apart along -Z.
+// Model (x, y, z) → world (-z, y, x - i·spacing). Only one hall is visible.
+// ---------------------------------------------------------------------------
+let roomSpacing = 24;
+const hallToWorld = (i, v, t = new THREE.Vector3()) => t.set(-v.z, v.y, v.x - i * roomSpacing);
+const worldToHall = (i, v, t = new THREE.Vector3()) => t.set(v.z + i * roomSpacing, v.y, -v.x);
+
+// ---------------------------------------------------------------------------
+// Wall screens (2048 × 800 canvas on the 7.2 × 2.8 m panel)
+// ---------------------------------------------------------------------------
+function makeScreenCanvas() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 800;
+  const texture = new THREE.CanvasTexture(c);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.flipY = false; // glTF UV convention
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return { canvas: c, ctx: c.getContext('2d'), texture };
+}
+
+/** Era halls: years, title, the 4 discoveries (✓ when consulted), shield state. */
+class EraScreen {
+  constructor(room) {
+    Object.assign(this, makeScreenCanvas());
+    this.room = room; // runtime room (data + progress)
+    this.reveal = 0;
+    this.draw();
   }
 
-  const renderTarget = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
-    type: THREE.HalfFloatType,
-    samples: quality.msaaSamples,
-    depthBuffer: true,
-    stencilBuffer: false,
-  });
-  const composer = new EffectComposer(renderer, renderTarget);
-  const renderPass = new RenderPass(scene, camera);
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.8,
-    0.6,
-    0.85,
-  );
-  const outputPass = new OutputPass();
+  draw() {
+    const { ctx: g } = this;
+    const { data } = this.room;
+    const w = 2048, h = 800;
+    const accent = hex(data.light);
+    const stage = this.reveal * 6;
 
-  composer.addPass(renderPass);
-  composer.addPass(bloomPass);
-  composer.addPass(outputPass);
-  composer.setSize(window.innerWidth, window.innerHeight);
+    g.fillStyle = '#07080c';
+    g.fillRect(0, 0, w, h);
+    g.globalAlpha = 0.06 + 0.1 * (1 - Math.min(stage, 1));
+    g.fillStyle = accent;
+    for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
 
-  return {
-    bloomPass,
-    render: () => composer.render(),
-    resize: (width, height) => composer.setSize(width, height),
-    dispose: () => {
-      renderPass.dispose?.();
-      bloomPass.dispose();
-      outputPass.dispose();
-      composer.dispose();
-    },
-  };
-}
+    g.globalAlpha = 1 - Math.min(stage * 2, 1);
+    g.font = '600 40px ui-monospace, Consolas, monospace';
+    g.fillText('SANCTUAIRE MNÉMO · VEILLE', 200, 420);
 
-if (!(canvas instanceof HTMLCanvasElement)) {
-  throw new Error('Le canvas WebGL #webgl est introuvable.');
-}
+    const head = THREE.MathUtils.clamp(stage, 0, 1);
+    g.globalAlpha = head;
+    g.fillStyle = accent;
+    g.font = '600 64px ui-monospace, Consolas, monospace';
+    g.fillText(data.years, 200, 200);
+    g.fillStyle = '#f2efe8';
+    g.font = '96px Georgia, serif';
+    const title = data.title + (data.subtitle ? ` — ${data.subtitle}` : '');
+    g.fillText(title.slice(0, Math.ceil(title.length * head)), 200, 310, 1650);
+    g.fillStyle = accent;
+    g.fillRect(200, 345, 220 * head, 6);
 
-let renderer;
-
-try {
-  renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: !quality.bloom,
-    powerPreference: 'high-performance',
-  });
-} catch {
-  document.body.classList.add('no-webgl');
-  status.textContent = 'WebGL est indisponible. La visite en mode texte arrive à l’étape 7.';
-}
-
-if (renderer) {
-  const initialMood = roomConfigs[0].mood;
-  const scene = new THREE.Scene();
-  const baseColor = new THREE.Color(initialMood.base);
-  scene.background = baseColor;
-  scene.fog = new THREE.FogExp2(initialMood.fog, initialMood.fogDensity);
-
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 120);
-  camera.position.set(0, 1.7, 8.5);
-  camera.lookAt(0, 1.9, -5);
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxDPR));
-  renderer.setSize(window.innerWidth, window.innerHeight, false);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
-  renderer.shadowMap.enabled = quality.shadows;
-
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const roomEnvironment = new RoomEnvironment();
-  const environmentTarget = pmremGenerator.fromScene(roomEnvironment, 0.04);
-  scene.environment = environmentTarget.texture;
-  scene.environmentIntensity = 0.25;
-  roomEnvironment.dispose();
-
-  scene.add(new THREE.AmbientLight(0xffffff, 0.15));
-
-  const cameraLight = new THREE.PointLight(initialMood.accent, 18, 14, 2);
-  camera.add(cameraLight);
-  scene.add(camera);
-
-  const rooms = roomConfigs.map((config, index) => {
-    const room = buildRoom(config, -index * ROOM_SPACING, {
-      maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
-      particleBudget: quality.particles,
+    g.font = '42px system-ui, sans-serif';
+    this.room.exhibits.forEach((ex, i) => {
+      const a = THREE.MathUtils.clamp(stage - 1 - i, 0, 1);
+      if (a <= 0) return;
+      const col = i % 2, row = Math.floor(i / 2);
+      g.globalAlpha = a;
+      g.fillStyle = ex.visited ? accent : 'rgba(242,239,232,0.55)';
+      g.fillText(`${ex.visited ? '✓' : '○'}  ${ex.data.year} · ${ex.data.title}`, 200 + col * 860 + (1 - a) * 40, 450 + row * 80, 820);
     });
-    room.visible = index === 0;
-    scene.add(room);
-    return room;
-  });
-  const pipeline = createRenderPipeline(renderer, scene, camera);
-  document.documentElement.dataset.quality = quality.tier;
-  document.documentElement.dataset.renderPipeline = quality.bloom ? 'bloom' : 'direct';
 
-  const rail = createCameraRail({
-    camera,
-    scene,
-    rooms,
-    configs: roomConfigs,
-    pointLight: cameraLight,
-    bloomPass: pipeline.bloomPass,
-    reducedMotion: quality.reducedMotion,
-    onRoomChange: (config, index) => {
-      status.textContent = `${index + 1} / ${roomConfigs.length} · ${config.title} — ${config.subtitle}`;
-    },
-  });
-
-  const timer = new THREE.Timer();
-  timer.connect(document);
-
-  function resize() {
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.maxDPR));
-    renderer.setSize(width, height, false);
-    pipeline.resize(width, height);
+    const s = THREE.MathUtils.clamp(stage - 5, 0, 1);
+    g.globalAlpha = s;
+    g.font = '600 38px ui-monospace, Consolas, monospace';
+    if (this.room.complete) {
+      g.fillStyle = '#6dffb0';
+      g.fillText(`■ PORTAIL OUVERT  →  ${this.room.nextLabel}`, 200, 680, 1650);
+    } else {
+      g.fillStyle = '#ff4d6a';
+      g.fillText(`■ BOUCLIER INSTABLE — DÉCOUVERTES ${this.room.viewed}/4`, 200, 680, 1650);
+    }
+    g.globalAlpha = 1;
+    this.texture.needsUpdate = true;
   }
 
-  function render() {
-    timer.update();
-    const elapsed = timer.getElapsed();
-
-    const activeIndex = rail.update();
-    rooms[activeIndex].userData.update(elapsed, quality.reducedMotion);
-
-    pipeline.render();
+  boot() {
+    if (this.booted) return;
+    this.booted = true;
+    gsap.to(this, { reveal: 1, duration: 3.2, ease: 'none', onUpdate: () => this.draw() });
   }
 
-  function dispose() {
-    renderer.setAnimationLoop(null);
-    timer.dispose();
-    window.removeEventListener('resize', resize);
-
-    rail.dispose();
-    rooms.forEach((room) => room.userData.dispose());
-    pipeline.dispose();
-    environmentTarget.dispose();
-    pmremGenerator.dispose();
-    renderer.dispose();
-  }
-
-  resize();
-  window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener('pagehide', dispose, { once: true });
-  renderer.setAnimationLoop(render);
+  shutdown() { this.booted = false; gsap.killTweensOf(this); this.reveal = 0; this.draw(); }
+  refresh() { this.draw(); }
+  update() {}
 }
+
+// --- "Terre en 2046": painted once, shown with interference until stabilised
+function fbm(x, y, seed) {
+  const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7 + seed) * 43758.5453; return s - Math.floor(s); };
+  const n = (px, py) => {
+    const ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return (h(ix, iy) * (1 - ux) + h(ix + 1, iy) * ux) * (1 - uy) + (h(ix, iy + 1) * (1 - ux) + h(ix + 1, iy + 1) * ux) * uy;
+  };
+  let v = 0, a = 0.5, f = 1;
+  for (let i = 0; i < 5; i++) { v += a * n(x * f, y * f); f *= 2; a *= 0.5; }
+  return v;
+}
+
+function paintEarth2046() {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 800;
+  const g = c.getContext('2d');
+  g.fillStyle = '#02040a';
+  g.fillRect(0, 0, 2048, 800);
+  for (let i = 0; i < 500; i++) {
+    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.7})`;
+    g.fillRect(Math.random() * 2048, Math.random() * 800, 1.5, 1.5);
+  }
+  const cx = 640, cy = 400, R = 300;
+  // atmosphere glow
+  const glow = g.createRadialGradient(cx, cy, R * 0.9, cx, cy, R * 1.35);
+  glow.addColorStop(0, 'rgba(110,200,255,0.55)');
+  glow.addColorStop(1, 'rgba(110,200,255,0)');
+  g.fillStyle = glow;
+  g.fillRect(0, 0, 2048, 800);
+  // back half of the orbital solar ring
+  const ring = (front) => {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(-0.28);
+    g.beginPath();
+    g.ellipse(0, 0, R * 1.65, R * 0.33, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+    g.strokeStyle = 'rgba(255,214,120,0.85)';
+    g.lineWidth = 7;
+    g.stroke();
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(255,240,200,0.6)';
+    g.beginPath();
+    g.ellipse(0, 0, R * 1.78, R * 0.37, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2);
+    g.stroke();
+    // solar collectors on the ring
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const inFront = Math.sin(a) > 0;
+      if (inFront !== front) continue;
+      g.fillStyle = '#ffe3a3';
+      g.fillRect(Math.cos(a) * R * 1.65 - 6, Math.sin(a) * R * 0.33 - 3, 12, 6);
+    }
+    g.restore();
+  };
+  ring(false);
+  // planet: oceans, restored continents, green cities
+  const img = g.getImageData(cx - R, cy - R, R * 2, R * 2);
+  const d = img.data;
+  for (let y = 0; y < R * 2; y++) {
+    for (let x = 0; x < R * 2; x++) {
+      const nx = (x - R) / R, ny = (y - R) / R;
+      const r2 = nx * nx + ny * ny;
+      if (r2 > 1) continue;
+      const z = Math.sqrt(1 - r2);
+      const light = Math.max(0.12, nx * -0.55 + ny * -0.35 + z * 0.8);
+      const u = Math.atan2(nx, z) * 1.4, v = ny * 1.8;
+      const land = fbm(u * 2.2 + 3, v * 2.2 + 1, 7);
+      const cloud = fbm(u * 4 + 10, v * 6, 3);
+      let col;
+      if (land > 0.53) {
+        const green = fbm(u * 8, v * 8, 11);
+        col = [40 + green * 60, 140 + green * 70, 70 + green * 30]; // reforested
+        if (fbm(u * 25, v * 25, 5) > 0.72) col = [180, 255, 170]; // green cities
+      } else {
+        const depth = (0.53 - land) * 2;
+        col = [20, 120 + 60 * (1 - depth), 200 + 40 * (1 - depth)]; // clear oceans
+      }
+      if (cloud > 0.62) col = col.map((c0) => c0 + (255 - c0) * (cloud - 0.62) * 2.2);
+      const rim = Math.pow(1 - z, 3) * 0.8;
+      const i = (y * R * 2 + x) * 4;
+      d[i] = Math.min(255, col[0] * light + 120 * rim);
+      d[i + 1] = Math.min(255, col[1] * light + 200 * rim);
+      d[i + 2] = Math.min(255, col[2] * light + 255 * rim);
+      d[i + 3] = 255;
+    }
+  }
+  const tmp = document.createElement('canvas');
+  tmp.width = tmp.height = R * 2;
+  tmp.getContext('2d').putImageData(img, 0, 0);
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, R, 0, Math.PI * 2);
+  g.clip();
+  g.drawImage(tmp, cx - R, cy - R);
+  g.restore();
+  ring(true);
+  // right-hand text
+  g.fillStyle = '#a8dcff';
+  g.font = '600 40px ui-monospace, Consolas, monospace';
+  g.fillText('SANCTUAIRE MNÉMO · FLUX ORBITAL', 1160, 170);
+  g.fillStyle = '#f2efe8';
+  g.font = '120px Georgia, serif';
+  g.fillText('Terre', 1160, 300);
+  g.font = '84px Georgia, serif';
+  g.fillText('Année 2046', 1160, 400);
+  g.font = '34px system-ui, sans-serif';
+  g.fillStyle = 'rgba(242,239,232,0.75)';
+  ['Cités végétalisées · 312', 'Océans limpides · indice 0,97', 'Anneau orbital solaire · actif'].forEach((l, i) => g.fillText(l, 1160, 490 + i * 52));
+  return c;
+}
+
+class EarthScreen {
+  constructor() {
+    Object.assign(this, makeScreenCanvas());
+    this.earth = paintEarth2046();
+    this.reveal = 1;
+    this.glitch = 1; // 1 heavy … 0 none
+    this.blur = 4; // px, until borne 4
+    this._last = -1;
+    this.draw(0);
+  }
+
+  draw(t) {
+    const { ctx: g, earth } = this;
+    const w = 2048, h = 800;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.filter = this.blur > 0.05 ? `blur(${this.blur.toFixed(1)}px)` : 'none';
+    if (this.glitch > 0.01) {
+      // horizontal slices shifted at random + RGB ghost
+      const slices = 14;
+      for (let i = 0; i < slices; i++) {
+        const y = (i / slices) * h, sh = h / slices + 1;
+        const off = Math.random() < 0.25 * this.glitch ? (Math.random() - 0.5) * 120 * this.glitch : 0;
+        g.drawImage(earth, 0, y, w, sh, off, y, w, sh);
+      }
+      g.globalAlpha = 0.25 * this.glitch;
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(earth, 8 * this.glitch, 0);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+    } else {
+      g.drawImage(earth, 0, 0);
+    }
+    g.filter = 'none';
+    if (this.glitch > 0.01) {
+      for (let i = 0; i < 6 * this.glitch; i++) {
+        g.fillStyle = `rgba(255,255,255,${Math.random() * 0.25})`;
+        g.fillRect(0, Math.random() * h, w, 1 + Math.random() * 3);
+      }
+    }
+    // caption bar
+    g.fillStyle = 'rgba(0,0,0,0.65)';
+    g.fillRect(0, 700, w, 100);
+    g.font = '600 34px ui-monospace, Consolas, monospace';
+    g.fillStyle = '#f2efe8';
+    g.fillText('TERRE — ANNÉE 2046  |  BIOSPHÈRE RESTAURÉE  |', 200, 762);
+    const blink = Math.floor(t * 2) % 2 === 0 || this.glitch < 0.01;
+    g.fillStyle = blink ? '#ff4d6a' : 'rgba(255,77,106,0.35)';
+    g.fillText('INTRUSION DÉTECTÉE : VISITEUR 2026', 1180, 762);
+    this.texture.needsUpdate = true;
+  }
+
+  boot() {}
+  shutdown() {}
+  refresh() { this.draw(this._t ?? 0); }
+  update(t) {
+    this._t = t;
+    const fps = this.glitch > 0.01 ? 12 : 2;
+    const f = Math.floor(t * fps);
+    if (f !== this._last) { this._last = f; this.draw(t); }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Atmosphere: floating dust + vertical neon tubes
+// ---------------------------------------------------------------------------
+function makeDust(color, count) {
+  const pos = new Float32Array(count * 3);
+  const speed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = -3.4 + Math.random() * 11.6;
+    pos[i * 3 + 1] = Math.random() * 3.3;
+    pos[i * 3 + 2] = -3.7 + Math.random() * 7.4;
+    speed[i] = 0.03 + Math.random() * 0.08;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    color, size: 0.022, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false,
+  }));
+  pts.userData.speed = speed;
+  pts.frustumCulled = false;
+  return pts;
+}
+
+function updateDust(pts, dt, t) {
+  const p = pts.geometry.attributes.position.array, s = pts.userData.speed;
+  for (let i = 0; i < s.length; i++) {
+    p[i * 3 + 1] += s[i] * dt;
+    p[i * 3] += Math.sin(t * 0.3 + i) * 0.002;
+    if (p[i * 3 + 1] > 3.3) p[i * 3 + 1] = 0.05;
+  }
+  pts.geometry.attributes.position.needsUpdate = true;
+}
+
+function makeNeons(color) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color, toneMapped: false });
+  const geo = new THREE.BoxGeometry(0.05, 3.0, 0.05);
+  for (const x of HALL.neons) for (const z of [-3.86, 3.86]) {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, 1.65, z);
+    g.add(m);
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// Rooms
+// ---------------------------------------------------------------------------
+const rooms = [];
+const EXHIBIT_ORDER = [2, 3, 0, 1]; // first two by the escalators, last two by the screen
+
+function buildRooms(template) {
+  template.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(template);
+  roomSpacing = box.max.x - box.min.x + 0.3;
+  template.traverse((o) => { if (o.isMesh && !o.geometry.boundsTree) o.geometry.computeBoundsTree(); });
+
+  ROOMS.forEach((data, i) => {
+    const group = new THREE.Group();
+    group.name = `Room_${i}`;
+    group.position.z = -i * roomSpacing;
+    group.rotation.y = -Math.PI / 2;
+    scene.add(group);
+
+    const hall = cloneWithMaterials(template);
+    hall.name = `Hall_${i}`;
+    group.add(hall);
+    group.updateMatrixWorld(true);
+
+    const colliders = [];
+    hall.traverse((o) => { if (o.isMesh) colliders.push(o); });
+
+    const next = ROOMS[i + 1];
+    const room = {
+      index: i, data, group, hall, colliders,
+      viewed: 0, complete: false, visited: false,
+      fogColor: new THREE.Color(data.fog.color),
+      nextLabel: next ? next.years : '03.12.2026',
+    };
+
+    // Doors: back to the future (gold, always open) / onward to the past (shielded)
+    room.doors = {
+      prev: new Door(hall, 'prev', {
+        state: i === 0 ? 'sealed' : 'open',
+        portalColor: PREV_PORTAL_COLOR,
+        signColor: i === 0 ? 0xff4d6a : PREV_PORTAL_COLOR,
+        signLines: data.prevLabel,
+      }),
+      next: new Door(hall, 'next', {
+        state: 'locked',
+        portalColor: next ? next.light : RETURN_PORTAL_COLOR,
+        signColor: next ? next.light : RETURN_PORTAL_COLOR,
+        signLines: data.nextLabel,
+      }),
+    };
+    room.doors.prev.onBump = (d) => onDoorBump(room, d);
+    room.doors.next.onBump = (d) => onDoorBump(room, d);
+
+    // Exhibits (era halls) or survival terminals (hall 0)
+    room.exhibits = data.discoveries.map((ex, k) => {
+      const spot = EXHIBIT_SPOTS[EXHIBIT_ORDER[k] ?? k];
+      const e = data.kind === 'stabilization' ? new Borne(ex, data.light, spot) : new Exhibit(ex, data.light, spot);
+      hall.add(e.root);
+      colliders.push(e.pedestal);
+      return e;
+    });
+
+    // Wall screen
+    const screenMesh = hall.getObjectByName(HALL.screenMesh);
+    room.display = data.kind === 'stabilization' ? new EarthScreen() : new EraScreen(room);
+    if (screenMesh) {
+      screenMesh.material = new THREE.MeshBasicMaterial({ map: room.display.texture, toneMapped: false, side: THREE.DoubleSide });
+    } else {
+      console.warn(`[musee] Screen mesh "${HALL.screenMesh}" not found in hall.glb`);
+    }
+
+    // MNÉMO
+    if (data.kind === 'stabilization') {
+      room.mnemo = new MnemoFigure(0xa8dcff);
+      room.mnemo.root.position.copy(HALL.mnemo);
+      room.mnemo.root.rotation.y = Math.PI / 2; // face +X (the visitor coming from the vestibule)
+      hall.add(room.mnemo.root);
+      colliders.push(room.mnemo.collider);
+    } else {
+      room.mnemo = new MnemoOrb(0xa8dcff);
+      room.mnemo.base.copy(HALL.orb);
+      room.mnemo.root.position.copy(HALL.orb);
+      hall.add(room.mnemo.root);
+    }
+
+    // Atmosphere
+    room.dust = makeDust(data.light, data.kind === 'stabilization' ? 900 : 350);
+    hall.add(room.dust);
+    hall.add(makeNeons(data.light));
+
+    group.visible = false;
+    rooms.push(room);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// UI elements
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const ui = {
+  hud: $('hud'), chronoYears: $('chrono-years'), chronoTitle: $('chrono-title'), chronoCount: $('chrono-count'),
+  sync: $('sync'), syncValue: $('sync-value'), syncFill: $('sync-fill'),
+  prompt: $('prompt'), crosshair: $('crosshair'), toast: $('toast'), roomTitle: $('room-title'),
+  card: $('card'), tour: $('tour'), tourList: $('tour-list'), mouseHint: $('mouse-hint'),
+  flash: $('flash'), fade: $('fade'), interference: $('interference'),
+  prologue: $('prologue'), termForm: $('term-form'), termInput: $('term-input'), termScript: $('term-script'),
+  enter: $('enter'), loadStatus: $('load-status'),
+  finale: $('finale'), finaleWarp: $('finale-warp'), finaleLines: $('finale-lines'), finaleCta: $('finale-cta'),
+  timeline: $('timeline'), timelineList: $('timeline-list'),
+  soundBtn: $('btn-sound'), soundIcon: $('sound-icon'), controlsHint: $('controls-hint'),
+};
+const narrator = new Narrator($('subtitles'));
+
+const state = {
+  started: false, // past the prologue
+  ready: false, // 3D loaded
+  room: 0,
+  transitioning: false,
+  cardOpen: false,
+  tourOpen: false,
+  finale: false,
+  focused: null,
+  prompt: '',
+  sync: 0, // 0..1, +0.2 per completed era
+  shield: false, // borne 3
+  protocol: false, // borne 4
+};
+
+if (player.touch) document.body.classList.add('touch');
+ui.controlsHint.innerHTML = player.touch
+  ? 'Pouce gauche : marcher · Pouce droit : regarder · Touchez une découverte pour l’examiner'
+  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : se déplacer · Souris : regarder · <kbd>E</kbd> examiner · <kbd>V</kbd> visite guidée';
+
+let toastTimer;
+function toast(text, ms = 3600) {
+  ui.toast.textContent = text;
+  gsap.to(ui.toast, { opacity: 1, y: 0, duration: 0.3 });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => gsap.to(ui.toast, { opacity: 0, y: 10, duration: 0.4 }), ms);
+}
+
+function setRoomColor(c) { document.documentElement.style.setProperty('--room', hex(c)); }
+
+function updateChrono(room, animateYears = false) {
+  const d = room.data;
+  if (!animateYears) ui.chronoYears.textContent = d.years;
+  ui.chronoTitle.textContent = d.title + (d.subtitle ? ` — ${d.subtitle}` : '');
+  updateChronoCount();
+}
+
+function updateChronoCount() {
+  const r = rooms[state.room];
+  if (!r) return;
+  const label = r.data.kind === 'stabilization' ? 'BORNES ACTIVÉES' : 'DÉCOUVERTES';
+  ui.chronoCount.textContent = `${label} ${r.viewed}/4${r.complete ? ' · PORTAIL OUVERT' : ''}`;
+}
+
+/** The year counter rolls quickly between two years during a warp. */
+function rollYears(from, to, duration) {
+  const o = { y: from };
+  gsap.to(o, {
+    y: to, duration, ease: 'power1.inOut',
+    onUpdate: () => { ui.chronoYears.textContent = String(Math.round(o.y)); },
+  });
+}
+
+function showRoomTitle(room) {
+  const d = room.data;
+  ui.roomTitle.innerHTML = `<span>${d.kind === 'stabilization' ? 'SALLE 0' : `SALLE ${room.index}`} · ${d.years}</span><strong>${d.title}</strong>${d.subtitle ? `<em>${d.subtitle}</em>` : ''}`;
+  gsap.killTweensOf(ui.roomTitle);
+  gsap.timeline()
+    .fromTo(ui.roomTitle, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: REDUCED_MOTION ? 0.3 : 1, ease: 'power3.out' })
+    .to(ui.roomTitle, { opacity: 0, y: -10, duration: 0.8, delay: 2 });
+}
+
+// --- Synchronisation: CSS filter on the canvas + interference overlay
+const fx = { blur: 6, sat: 0.25, con: 1.2, noise: 0.55 };
+function applyFx() {
+  canvas.style.filter = `blur(${fx.blur.toFixed(2)}px) saturate(${fx.sat.toFixed(3)}) contrast(${fx.con.toFixed(3)})`;
+  ui.interference.style.opacity = fx.noise.toFixed(3);
+}
+function updateFx(duration = 2.5) {
+  const base = state.protocol ? 2 : state.shield ? 3 : 6;
+  const s = state.sync;
+  gsap.to(fx, {
+    blur: base * THREE.MathUtils.clamp(1 - s / 0.6, 0, 1),
+    sat: (state.protocol ? 0.35 : 0.25) + (1 - (state.protocol ? 0.35 : 0.25)) * s,
+    con: 1.2 - 0.2 * s,
+    noise: 0.55 * (1 - s) * (state.shield ? 0.65 : 1),
+    duration: REDUCED_MOTION ? 0.4 : duration,
+    ease: 'power2.inOut',
+    onUpdate: applyFx,
+  });
+  const pct = Math.round(s * 100);
+  const shown = { v: parseInt(ui.syncValue.textContent, 10) || 0 };
+  gsap.to(shown, { v: pct, duration: 1.2, onUpdate: () => { ui.syncValue.textContent = `${Math.round(shown.v)}%`; } });
+  gsap.to(ui.syncFill, { scaleX: s, duration: 1.2, ease: 'power2.out' });
+  ui.sync.setAttribute('aria-valuenow', String(pct));
+}
+applyFx();
+
+function roomFlash(color, strength = 0.55) {
+  const bg = ui.flash.style.background;
+  ui.flash.style.background = `radial-gradient(circle, #fff 0%, ${hex(color)} 60%, transparent 100%)`;
+  gsap.fromTo(ui.flash, { opacity: strength }, {
+    opacity: 0, duration: REDUCED_MOTION ? 0.5 : 1.4, ease: 'power2.out',
+    onComplete: () => { ui.flash.style.background = bg; },
+  });
+  gsap.fromTo(lights, { key: 160 }, { key: 40, duration: 1.8, ease: 'power2.out' });
+}
+
+// ---------------------------------------------------------------------------
+// Progression
+// ---------------------------------------------------------------------------
+function onDoorBump(room, door) {
+  if (room.index !== state.room || state.transitioning) return;
+  if (door.state === 'sealed') {
+    toast('Accès scellé. Le seul chemin est de remonter le temps, vers 2006.');
+  } else if (door.state === 'locked') {
+    audio.crackle();
+    toast(room.data.kind === 'stabilization'
+      ? `Bouclier instable — activez les 4 bornes de survie (${room.viewed}/4).`
+      : `Bouclier instable — consultez les 4 découvertes de cette salle (${room.viewed}/4).`);
+  }
+}
+
+/** Mark an exhibit / terminal as consulted and apply its consequences. */
+function consult(room, ex) {
+  if (ex.visited) return;
+  ex.markVisited();
+  room.viewed++;
+  if (room.index === state.room) audio.blip();
+
+  if (room.data.kind === 'stabilization') {
+    if (ex.data.effect === 'shield') {
+      state.shield = true;
+      updateFx();
+      if (room.index === state.room) toast('Bouclier neural actif — votre vision se stabilise.');
+    }
+    if (ex.data.effect === 'protocol') {
+      state.protocol = true;
+      updateFx();
+      gsap.to(room.display, { blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
+      if (room.viewed < 4 && room.index === state.room) toast(`Protocole à rebours lancé — activez les bornes restantes (${room.viewed}/4).`);
+    }
+  }
+  room.display.refresh();
+  updateChronoCount();
+  state.focused = null; // refresh the "Examiner / Relire" prompt
+  if (room.viewed >= room.exhibits.length) completeRoom(room);
+  renderTour();
+}
+
+function completeRoom(room) {
+  if (room.complete) return;
+  room.complete = true;
+  const isCurrent = room.index === state.room;
+  const next = ROOMS[room.index + 1];
+
+  if (room.data.kind === 'stabilization') {
+    gsap.to(room.display, { glitch: 0, blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
+  } else {
+    state.sync = Math.min(1, state.sync + 0.2);
+    updateFx();
+  }
+  room.doors.next.unlock();
+  room.display.refresh();
+  updateChronoCount();
+
+  if (isCurrent) {
+    audio.unlock();
+    roomFlash(next ? next.light : RETURN_PORTAL_COLOR);
+    const pct = Math.round(state.sync * 100);
+    setTimeout(() => {
+      if (room.data.kind === 'stabilization') toast('Conscience ancrée. Le portail vers 2046 — 2038 est ouvert.', 4500);
+      else if (next) toast(`Synchronisation ${pct}% — le portail vers ${next.years} est ouvert.`, 4500);
+      else toast('Synchronisation 100% — le Portail de Retour vers le 3 décembre 2026 s’ouvre.', 5000);
+    }, 700);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Exhibit card
+// ---------------------------------------------------------------------------
+function openCard(room, ex) {
+  state.cardOpen = true;
+  player.enabled = false;
+  const d = ex.data;
+  const c = ui.card;
+  c.querySelector('.card-year').textContent = d.borne ? `BORNE 0${d.borne} · ${d.year}` : d.year;
+  c.querySelector('.card-tag').textContent = d.tag ?? '';
+  c.querySelector('.card-title').textContent = d.title;
+  c.querySelector('.card-text').textContent = d.text;
+  c.querySelector('.card-extra').textContent = d.borne === 1 ? `Requête interceptée : « ${state.prompt} »` : '';
+  c.querySelector('.card-close').textContent = player.touch ? 'Touchez pour fermer' : 'E, Échap ou clic pour fermer';
+  c.classList.add('open');
+  gsap.fromTo(c, { opacity: 0, scale: 0.94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: REDUCED_MOTION ? 0.15 : 0.45, ease: 'back.out(1.6)' });
+  gsap.fromTo(c.querySelectorAll('.card-year, .card-tag, .card-title, .card-text, .card-extra'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.07, delay: 0.12, duration: 0.35 });
+  consult(room, ex);
+}
+
+function closeCard() {
+  if (!state.cardOpen) return;
+  gsap.to(ui.card, { opacity: 0, scale: 0.96, duration: 0.2, onComplete: () => ui.card.classList.remove('open') });
+  state.cardOpen = false;
+  player.enabled = !state.transitioning && !state.finale && !state.tourOpen;
+}
+ui.card.addEventListener('click', closeCard);
+
+player.onInteract = () => {
+  if (!state.started || state.finale || state.tourOpen) return;
+  if (state.cardOpen) { closeCard(); return; }
+  if (state.focused) openCard(rooms[state.room], state.focused);
+};
+
+player.onLockChange = () => updateMouseHint();
+function updateMouseHint() {
+  const show = state.started && !player.touch && !player.locked && !state.cardOpen && !state.tourOpen && !state.finale;
+  ui.mouseHint.classList.toggle('on', show);
+}
+
+// ---------------------------------------------------------------------------
+// Guided tour ("Visite guidée rapide") — teleport to / read any reachable hall
+// ---------------------------------------------------------------------------
+const reachable = (i) => i === 0 || rooms[i - 1]?.complete;
+
+function renderTour() {
+  if (!rooms.length) return;
+  ui.tourList.innerHTML = '';
+  rooms.forEach((r, i) => {
+    const li = document.createElement('li');
+    li.className = `tour-room${i === state.room ? ' current' : ''}`;
+    li.style.setProperty('--c', hex(r.data.light));
+    const ok = reachable(i);
+    const status = !ok ? 'Verrouillée — terminez la salle précédente'
+      : r.complete ? '✓ Complète' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'bornes activées' : 'découvertes'}`;
+    li.innerHTML = `
+      <h3>${i === 0 ? 'SALLE 0' : `SALLE ${i}`} · ${r.data.years}</h3>
+      <p class="t">${r.data.title}</p>
+      <p class="status">${status}</p>
+      <div class="tour-actions">
+        <button data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'Vous êtes ici' : 'Y aller'}</button>
+        <button data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Lire les cartels</button>
+      </div>
+      <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Borne 0${d.borne} · ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><br>${d.text}</li>`).join('')}</ul>`;
+    ui.tourList.append(li);
+  });
+}
+
+ui.tourList.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  const read = e.target.closest('[data-read]');
+  if (go && !go.disabled) {
+    const i = Number(go.dataset.go);
+    closeTour();
+    warpTo(i, 'entry');
+  } else if (read && !read.disabled) {
+    const i = Number(read.dataset.read);
+    const li = read.closest('.tour-room');
+    const open = !li.classList.contains('reading');
+    li.classList.toggle('reading', open);
+    read.setAttribute('aria-expanded', String(open));
+    if (open) {
+      // reading the cartels counts as consulting them (skip-the-walk mode)
+      const r = rooms[i];
+      r.exhibits.forEach((ex) => consult(r, ex));
+      // keep this entry open after the re-render
+      ui.tourList.children[i]?.classList.add('reading');
+    }
+  }
+});
+
+function openTour() {
+  if (!state.started || state.finale) return;
+  closeCard();
+  state.tourOpen = true;
+  player.enabled = false;
+  player.unlock();
+  renderTour();
+  ui.tour.classList.add('open');
+  ui.tour.setAttribute('aria-hidden', 'false');
+  updateMouseHint();
+  ui.tour.querySelector('button:not(:disabled)')?.focus();
+}
+function closeTour() {
+  if (!state.tourOpen) return;
+  state.tourOpen = false;
+  ui.tour.classList.remove('open');
+  ui.tour.setAttribute('aria-hidden', 'true');
+  player.enabled = !state.transitioning && !state.cardOpen && !state.finale;
+  document.activeElement?.blur?.();
+  updateMouseHint();
+}
+$('btn-tour').addEventListener('click', () => (state.tourOpen ? closeTour() : openTour()));
+$('tour-close').addEventListener('click', closeTour);
+
+function toggleSound() {
+  const on = !audio.enabled;
+  audio.setEnabled(on);
+  narrator.voiceOn = on;
+  if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+  ui.soundIcon.textContent = on ? '🔊' : '🔇';
+  ui.soundBtn.setAttribute('aria-pressed', String(on));
+}
+ui.soundBtn.addEventListener('click', toggleSound);
+
+addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (!state.started) return;
+  if (e.code === 'KeyV') { state.tourOpen ? closeTour() : openTour(); }
+  else if (e.code === 'KeyM') toggleSound();
+  else if (e.code === 'Escape') {
+    if (ui.timeline.classList.contains('open')) ui.timeline.classList.remove('open');
+    else if (state.cardOpen) closeCard();
+    else if (state.tourOpen) closeTour();
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Moving between halls
+// ---------------------------------------------------------------------------
+const tmpLocal = new THREE.Vector3();
+const tmpWorld = new THREE.Vector3();
+
+/** Show hall i and drop the player at `arrival` ('entry' | 'prev' | 'next' door). */
+function enterRoom(i, arrival) {
+  const r = rooms[i];
+  rooms.forEach((o) => {
+    o.group.visible = o === r;
+    o.display.shutdown();
+    o.doors.prev.reset();
+    o.doors.next.reset();
+  });
+  state.room = i;
+  state.focused = null;
+
+  // Ambience
+  fogColor.copy(r.fogColor);
+  scene.fog.color.copy(r.fogColor);
+  scene.fog.density = r.data.fog.density;
+  const c = new THREE.Color(r.data.light);
+  hemi.color.copy(c).multiplyScalar(0.6);
+  keyLight.color.copy(c);
+  screenGlow.color.copy(c);
+  hallToWorld(i, HALL.keyLight, keyLight.position);
+  hallToWorld(i, HALL.screenGlow, screenGlow.position);
+  lights.key = 0; lights.glow = 0;
+  gsap.to(lights, { key: 40, duration: 1.6, ease: 'power2.out', delay: 0.2 });
+  gsap.to(lights, { glow: 12, duration: 1.2, delay: 0.8 });
+  setRoomColor(r.data.light);
+  if (state.started) audio.ambience(r.data.sound);
+
+  // Player
+  let local, yaw;
+  if (arrival === 'prev') { // came from the future: through this hall's "prev" door
+    local = new THREE.Vector3(DOOR_X, 0, -3.0); yaw = Math.PI;
+    r.doors.prev.forceOpen();
+  } else if (arrival === 'next') { // came back from the past: through the "next" door
+    local = new THREE.Vector3(DOOR_X, 0, 3.0); yaw = 0;
+    r.doors.next.forceOpen();
+  } else {
+    local = HALL.entry.clone(); yaw = Math.PI / 2; // face the big screen
+  }
+  player.colliders = r.colliders;
+  player.teleport(hallToWorld(i, local, tmpWorld), yawToWorld(yaw));
+
+  updateChrono(r);
+  if (state.started) {
+    showRoomTitle(r);
+    // MNÉMO speaks when you first enter an era hall
+    if (!r.visited && r.data.kind === 'era') {
+      setTimeout(() => { if (state.room === i) narrator.say(r.data.mnemo, r.mnemo); }, 1400);
+    }
+    r.visited = true;
+  }
+  if (state.tourOpen) renderTour();
+}
+
+/** 0.8 s warp: FOV 75° → 115° → 75°, white/cyan flash, rolling year counter. */
+function warpTo(to, arrival) {
+  if (state.transitioning) return;
+  const fromRoom = rooms[state.room].data;
+  const toRoom = rooms[to].data;
+  state.transitioning = true;
+  player.enabled = false;
+  narrator.stop();
+  closeCard();
+  audio.warp(0.8);
+  const forward = to > state.room; // toward the past
+  rollYears(forward ? fromRoom.from : fromRoom.to, forward ? toRoom.to : toRoom.from, 0.8);
+  const done = () => {
+    state.transitioning = false;
+    player.enabled = !state.cardOpen && !state.tourOpen && !state.finale;
+    updateChrono(rooms[state.room]);
+  };
+
+  if (REDUCED_MOTION) {
+    gsap.to(ui.fade, {
+      opacity: 1, duration: 0.35,
+      onComplete: () => { enterRoom(to, arrival); gsap.to(ui.fade, { opacity: 0, duration: 0.5, onComplete: done }); },
+    });
+    return;
+  }
+  const lens = { fov: BASE_FOV };
+  const setFov = () => { camera.fov = lens.fov; camera.updateProjectionMatrix(); };
+  gsap.timeline({ onComplete: done })
+    .to(lens, { fov: 115, duration: 0.4, ease: 'power2.in', onUpdate: setFov })
+    .to(ui.flash, { opacity: 1, duration: 0.4, ease: 'power2.in' }, 0)
+    .add(() => enterRoom(to, arrival))
+    .to(lens, { fov: BASE_FOV, duration: 0.45, ease: 'power2.out', onUpdate: setFov })
+    .to(ui.flash, { opacity: 0, duration: 0.55, ease: 'power2.out' }, '<');
+}
+
+function goThrough(door) {
+  if (state.transitioning) return;
+  const to = state.room + (door.kind === 'next' ? 1 : -1);
+  if (to >= rooms.length) startFinale();
+  else warpTo(to, door.kind === 'next' ? 'prev' : 'next');
+}
+
+// Keep the player inside the corridor; let them step into an open doorway.
+player.constrain = (pos) => {
+  const r = rooms[state.room];
+  worldToHall(state.room, pos, tmpLocal);
+  const b = HALL.bounds;
+  tmpLocal.x = THREE.MathUtils.clamp(tmpLocal.x, b.minX, b.maxX);
+  const inDoorway = Math.abs(tmpLocal.x - DOOR_X) < 1.15;
+  const maxZ = inDoorway && r.doors.next.passable ? 4.4 : b.maxZ;
+  const minZ = inDoorway && r.doors.prev.passable ? -4.4 : b.minZ;
+  tmpLocal.z = THREE.MathUtils.clamp(tmpLocal.z, minZ, maxZ);
+  hallToWorld(state.room, tmpLocal, pos);
+};
+
+// ---------------------------------------------------------------------------
+// Prologue
+// ---------------------------------------------------------------------------
+ui.termInput.focus();
+ui.prologue.addEventListener('click', () => { if (!ui.termForm.hidden) ui.termInput.focus(); });
+
+function typeLine(el, text, cps = 38) {
+  return new Promise((resolve) => {
+    const o = { n: 0 };
+    let last = 0;
+    gsap.to(o, {
+      n: text.length, duration: REDUCED_MOTION ? 0.01 : text.length / cps, ease: 'none',
+      onUpdate: () => {
+        const n = Math.round(o.n);
+        if (n !== last) { last = n; el.textContent = text.slice(0, n); if (n % 2) audio.tick(); }
+      },
+      onComplete: resolve,
+    });
+  });
+}
+
+ui.termForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  state.prompt = ui.termInput.value.trim() || '…';
+  audio.init(); // user gesture: we may now play sound
+  ui.termForm.hidden = true;
+  rooms[0]?.exhibits[0]?.setPrompt?.(state.prompt);
+  const echo = document.createElement('p');
+  echo.textContent = `> ${state.prompt}`;
+  echo.style.color = 'rgba(183,247,200,0.55)';
+  ui.termScript.append(echo);
+  for (const [k, line] of PROLOGUE_SCRIPT.entries()) {
+    await new Promise((r) => setTimeout(r, 350));
+    const p = document.createElement('p');
+    if (k === PROLOGUE_SCRIPT.length - 1) p.className = 'big';
+    ui.termScript.append(p);
+    await typeLine(p, line);
+  }
+  // time rupture
+  audio.rumble(2.6);
+  if (!REDUCED_MOTION) ui.prologue.classList.add('glitch');
+  await new Promise((r) => setTimeout(r, 1200));
+  ui.prologue.classList.remove('glitch');
+  ui.enter.classList.add('show');
+  if (!state.ready) ui.loadStatus.classList.add('show');
+  ui.enter.focus();
+});
+
+ui.enter.addEventListener('click', () => {
+  if (state.started || !state.ready) return;
+  state.started = true;
+  player.enabled = true;
+  player.lock();
+  ui.enter.blur();
+  audio.ambience(rooms[0].data.sound);
+  gsap.to(ui.prologue, { opacity: 0, duration: REDUCED_MOTION ? 0.3 : 1.4, ease: 'power2.inOut', onComplete: () => { ui.prologue.style.display = 'none'; } });
+  gsap.to(ui.hud, { opacity: 1, duration: 1, delay: 0.8 });
+  ui.crosshair.classList.add('on');
+  enterRoom(0, 'entry');
+  updateFx(0.01);
+  setTimeout(() => narrator.say(rooms[0].data.mnemo, rooms[0].mnemo), 2200);
+  gsap.fromTo(ui.controlsHint, { opacity: 0 }, { opacity: 1, duration: 0.6, delay: 1.5 });
+  gsap.to(ui.controlsHint, { opacity: 0, duration: 0.8, delay: 11 });
+  updateMouseHint();
+});
+
+// ---------------------------------------------------------------------------
+// Finale: return warp to 3 December 2026
+// ---------------------------------------------------------------------------
+async function startFinale() {
+  state.finale = true;
+  state.transitioning = true;
+  player.enabled = false;
+  player.unlock();
+  narrator.stop();
+  closeTour();
+  updateMouseHint();
+  audio.warp(1.6);
+  if (audio.current) audio.current.out.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.8);
+
+  // flash to white, then the counter races forward 2006 → 2026
+  await gsap.to(ui.flash, { opacity: 1, duration: 0.6 });
+  ui.finale.classList.add('open');
+  gsap.set(ui.finaleWarp, { opacity: 1 });
+  gsap.set(ui.flash, { opacity: 0 });
+  const steps = ['2006', '2010', '2015', '2020', '2023', '2025', '2026', '03 DÉCEMBRE 2026'];
+  for (const s of steps) {
+    ui.finaleWarp.textContent = s;
+    await new Promise((r) => setTimeout(r, s.length > 4 ? 1400 : 260));
+  }
+  await gsap.to(ui.finaleWarp, { opacity: 0, duration: 1.2 });
+
+  ui.finaleLines.innerHTML = '';
+  for (const line of FINALE_LINES) {
+    const p = document.createElement('p');
+    ui.finaleLines.append(p);
+    if (narrator.voiceOn && 'speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(line);
+      u.lang = 'fr-FR';
+      if (narrator.voice) u.voice = narrator.voice;
+      u.pitch = 0.8;
+      speechSynthesis.speak(u);
+    }
+    await typeLine(p, line, 32);
+    await new Promise((r) => setTimeout(r, 900));
+  }
+  gsap.to(ui.finaleCta, { opacity: 1, duration: 1 });
+  $('btn-timeline').focus();
+}
+
+function renderTimeline() {
+  const items = [];
+  ROOMS.forEach((r) => {
+    if (r.kind !== 'era') return;
+    r.discoveries.forEach((d) => items.push({ ...d, color: r.light }));
+  });
+  items.sort((a, b) => parseInt(a.year, 10) - parseInt(b.year, 10));
+  ui.timelineList.innerHTML = items.map((d) => `
+    <li style="--c:${hex(d.color)}">
+      <span class="y">${d.year}</span><span class="tg">${d.tag}</span>
+      <h3>${d.title}</h3>
+      <p>${d.text}</p>
+    </li>`).join('');
+}
+$('btn-timeline').addEventListener('click', () => { renderTimeline(); ui.timeline.classList.add('open'); $('timeline-close').focus(); });
+$('timeline-close').addEventListener('click', () => ui.timeline.classList.remove('open'));
+$('btn-restart').addEventListener('click', () => location.reload());
+
+// ---------------------------------------------------------------------------
+// Loop
+// ---------------------------------------------------------------------------
+const camFwd = new THREE.Vector3();
+const toEx = new THREE.Vector3();
+let lastTime = performance.now();
+let elapsed = 0;
+
+function tick(timestamp = performance.now()) {
+  const dt = Math.min(Math.max((timestamp - lastTime) / 1000, 0), 0.1);
+  lastTime = timestamp;
+  elapsed += dt;
+  const time = elapsed;
+  const r = rooms[state.room];
+
+  if (!state.started) {
+    // attract mode behind the prologue: slow look around the vestibule
+    player.yaw = yawToWorld(Math.PI / 2) + Math.sin(time * 0.15) * 0.5;
+    player.pitch = Math.sin(time * 0.11) * 0.08;
+    player.applyCamera();
+  } else {
+    player.update(dt);
+  }
+
+  worldToHall(state.room, player.position, tmpLocal);
+
+  // Doors / portals
+  for (const door of [r.doors.prev, r.doors.next]) {
+    door.update(tmpLocal, time);
+    if (state.started && !state.transitioning && !state.finale && door.crossed(tmpLocal)) goThrough(door);
+  }
+
+  // Wall screen
+  if (state.started && tmpLocal.x < 5.5) r.display.boot();
+  r.display.update(time);
+
+  // MNÉMO
+  r.mnemo.update(time, dt, camera.position);
+
+  // Atmosphere
+  updateDust(r.dust, dt, time);
+
+  // Exhibits / terminals: reveal on approach, focus the one you look at
+  camera.getWorldDirection(camFwd);
+  let best = null, bestDot = 0.86;
+  for (const ex of r.exhibits) {
+    const c = ex.worldCenter();
+    ex._dist = state.started ? Math.hypot(c.x - player.position.x, c.z - player.position.z) : Infinity;
+    const dot = toEx.subVectors(c, camera.position).normalize().dot(camFwd);
+    if (ex.revealed && ex._dist < FOCUS_DIST && dot > bestDot && !state.transitioning) { best = ex; bestDot = dot; }
+  }
+  for (const ex of r.exhibits) ex.update(time, dt, ex._dist, ex === best);
+  if (best !== state.focused) {
+    state.focused = best;
+    if (best) {
+      const verb = best.data.borne ? (best.visited ? 'Relire' : 'Activer') : (best.visited ? 'Relire' : 'Examiner');
+      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Touchez' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
+      gsap.to(ui.prompt, { opacity: 1, y: 0, duration: 0.25 });
+      ui.crosshair.classList.add('active');
+    } else {
+      gsap.to(ui.prompt, { opacity: 0, y: 8, duration: 0.25 });
+      ui.crosshair.classList.remove('active');
+    }
+  }
+
+  keyLight.intensity = lights.key * (1 + Math.sin(time * 0.8) * 0.08);
+  screenGlow.intensity = lights.glow * (0.4 + 0.6 * r.display.reveal);
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+(async function boot() {
+  const template = await loadHallTemplate();
+  logMeshNames(template);
+  buildRooms(template);
+  if (state.prompt) rooms[0].exhibits[0].setPrompt(state.prompt);
+
+  // Compile every hall's materials up front so walking into a new one doesn't stutter.
+  rooms.forEach((r) => { r.group.visible = true; });
+  await renderer.compileAsync(scene, camera);
+  enterRoom(0, 'entry');
+
+  renderer.setAnimationLoop(tick);
+  state.ready = true;
+  ui.enter.disabled = false;
+  ui.loadStatus.classList.remove('show');
+  ui.loadStatus.textContent = '';
+  if (import.meta.env.DEV) {
+    window.__musee = { scene, camera, rooms, player, state, HALL, hallToWorld, worldToHall, enterRoom, warpTo, consult, completeRoom, tick, gsap, audio, narrator };
+  }
+  console.info(`[musee] Ready — ${rooms.length} halls, ${roomSpacing.toFixed(2)} m apart`);
+})();
