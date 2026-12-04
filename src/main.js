@@ -7,7 +7,8 @@ import { gsap } from 'gsap';
 import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, GUIDE_NAME, subtitleFor, INITIAL_PROMPT, RETURN_WORLD, RETURN_SOUND } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
-import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
+import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST, setTerminalModel } from './exhibits.js';
+import { loadTerminal } from './terminal.js';
 import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
@@ -19,6 +20,8 @@ import { glazeWalls, makeOutside } from './outside.js';
 import { makeLandmarks } from './landmarks.js';
 import { createCasseConsole } from './casseSite.js';
 import { FrugalWall, createFrugalConsole } from './frugalWorlds.js';
+import { createCyberEscape } from './cyberEscape.js';
+import { CHALLENGES, createChallengeBoard, makeBeacon } from './challenges.js';
 
 // Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
 // Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
@@ -644,7 +647,7 @@ function buildRooms(template, astroModel = null) {
     // Exhibits (era halls) or survival terminals (hall 0)
     room.exhibits = data.discoveries.map((ex, k) => {
       const spot = EXHIBIT_SPOTS[EXHIBIT_ORDER[k] ?? k];
-      const e = data.kind === 'stabilization' ? new Borne(ex, data.light, spot)
+      const e = data.kind === 'stabilization' ? new Borne(ex, data.light, spot, HALL.spawn) // turned toward the middle of the chamber
         : new Exhibit(ex, ex.frugalWorlds ? 0x10b981 : data.light, spot); // FST-UN pedestal: emerald
       hall.add(e.root);
       colliders.push(e.pedestal);
@@ -653,7 +656,7 @@ function buildRooms(template, astroModel = null) {
 
     // Room 3's 2026 exhibit: the Frugal AI Living Worlds wall screen above it
     const frugalEx = room.exhibits.find((e) => e.data.frugalWorlds);
-    if (frugalEx) room.frugalWall = new FrugalWall(hall, frugalEx.root);
+    if (frugalEx) room.frugalWall = new FrugalWall(hall, frugalEx);
 
     // Wall screen
     const screenMesh = hall.getObjectByName(HALL.screenMesh);
@@ -736,12 +739,14 @@ const state = {
   sync: 0, // 0..1, +0.2 per completed era
   shield: false, // borne 3
   protocol: false, // borne 4
+  cyberSolved: false, // Cyber Escape Challenge (Breach Protocol) cleared
+  breachWarned: false, // Astro's Breach Protocol warning given (Room 5, 2008 station)
 };
 
 if (player.touch) document.body.classList.add('touch');
 ui.controlsHint.innerHTML = player.touch
   ? 'Glissez vers le haut pour avancer, vers le bas pour reculer · Glissez sur le côté pour regarder · Touchez une découverte pour l\'examiner'
-  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : se déplacer · Souris : regarder · <kbd>E</kbd> examiner · <kbd>V</kbd> visite guidée';
+  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : se déplacer · Souris : regarder · <kbd>E</kbd> examiner · <kbd>V</kbd> visite guidée · <kbd>J</kbd> défis du jury';
 
 let toastTimer;
 function toast(text, ms = 3600) {
@@ -931,7 +936,20 @@ function openCard(room, ex) {
 
   // Terminal 2 (hasCasseSiteTrigger): activated by running the firewall purge, not by reading
   const action = c.querySelector('.card-action');
-  action.hidden = !d.hasCasseSiteTrigger;
+  action.hidden = !d.hasCasseSiteTrigger && !d.cyberEscape;
+  if (d.cyberEscape) {
+    // Room 5's 2008 station: reading it counts; the button launches the Cyber Escape Challenge
+    action.querySelector('span').textContent = state.cyberSolved ? 'Rejouer Breach Protocol (Cyber Escape)' : 'Lancer Breach Protocol (Cyber Escape)';
+    action.onclick = (e) => {
+      e.stopPropagation();
+      closeCard();
+      cyber.open('station', room.data.id);
+    };
+    if (!state.cyberSolved && !state.breachWarned) {
+      state.breachWarned = true;
+      narrator.say([CUES.breachWarning], room.mnemo);
+    }
+  }
   if (d.hasCasseSiteTrigger) {
     action.querySelector('span').textContent = ex.visited ? 'Relancer la purge du pare-feu' : 'Lancer la purge du pare-feu (Casse-Site)';
     action.onclick = (e) => {
@@ -955,7 +973,7 @@ ui.card.addEventListener('click', closeCard);
 document.querySelector('#subtitles .sub-who').textContent = GUIDE_NAME.toUpperCase();
 
 player.onInteract = () => {
-  if (!state.started || state.finale || state.tourOpen || casse.isOpen || frugal.isOpen) return;
+  if (!state.started || state.finale || state.tourOpen || casse.isOpen || frugal.isOpen || cyber.isOpen || board.isOpen) return;
   if (state.cardOpen) { closeCard(); return; }
   if (state.focused?.data.frugalWorlds) { openFrugal('pedestal'); return; }
   if (state.focused) openCard(rooms[state.room], state.focused);
@@ -974,23 +992,30 @@ const casse = createCasseConsole({
     closeCard();
     closeTour();
     player.enabled = false;
-    narrator.stop();
+    narrator.hold(); // the game has the sound: Astro waits (and resumes after)
+    audio.duck(true);
+    clearBeacon();
     updateMouseHint();
   },
   onClose: ({ from, completed }) => {
     player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
     if (state.started && !state.finale) player.lock(); // fine after a click; otherwise the "click to steer" hint
     updateMouseHint();
+    audio.duck(false);
 
     // Terminal 2 counts when the purge was launched from it (closed or completed),
     // or when the game was actually completed from the HUD.
     const chamber = rooms[0];
     const terminal = purgeTarget?.ex ?? chamber.exhibits.find((e) => e.data.hasCasseSiteTrigger);
     purgeTarget = null;
-    if (!terminal || terminal.visited || !(from === 'terminal' || completed)) return;
-    const unlocks = chamber.viewed === chamber.exhibits.length - 1;
-    consult(chamber, terminal); // +25% clarity in Room 0; unlocks the portal if it was the last one
-    narrator.say(unlocks ? [CUES.firewallCleared, CUES.room0Unlocked] : [CUES.firewallCleared], chamber.mnemo);
+    let lines = [];
+    if (terminal && !terminal.visited && (from === 'terminal' || completed)) {
+      const unlocks = chamber.viewed === chamber.exhibits.length - 1;
+      consult(chamber, terminal); // +25% clarity in Room 0; unlocks the portal if it was the last one
+      lines = unlocks ? [CUES.firewallCleared, CUES.room0Unlocked] : [CUES.firewallCleared];
+    }
+    // the iframe is already gone: Astro's reaction first, then anything he was cut off saying
+    narrator.release(lines, lines.length ? chamber.mnemo : rooms[state.room].mnemo);
   },
 });
 $('btn-casse').addEventListener('click', () => casse.open('hud', rooms[state.room]?.data.id));
@@ -1007,7 +1032,8 @@ const frugal = createFrugalConsole({
     closeCard();
     closeTour();
     player.enabled = false;
-    narrator.stop();
+    narrator.hold(); // the worlds' characters have the sound: Astro waits (and resumes after)
+    audio.duck(true);
     ui.mouseHint.classList.remove('on');
   },
   onClose: () => {
@@ -1015,14 +1041,18 @@ const frugal = createFrugalConsole({
     player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
     if (state.started && !state.finale) player.lock(); // fine after a click; otherwise the "click to steer" hint
     updateMouseHint();
-    narrator.say([CUES.frugalSynced], rooms[state.room].mnemo);
+    audio.duck(false);
+    // the iframe was blanked when closing began, so its audio is gone before Astro speaks
+    narrator.release([CUES.frugalSynced], rooms[state.room].mnemo);
   },
   onNpcSynced: (name) => toast(name ? `Mémoire de ${name} synchronisée — archivée localement.` : 'Mémoire synchronisée — archivée localement.'),
 });
 
 /** Glide the view onto Room 3's wall screen (0.35 s), then open the console. */
 function openFrugal(source = 'hud') {
-  if (frugal.isOpen || !state.started || state.finale || state.transitioning || casse.isOpen) return;
+  if (frugal.isOpen || !state.started || state.finale || state.transitioning || casse.isOpen || cyber.isOpen) return;
+  narrator.hold(); // silence Astro from the start of the glide, so no line begins under the iframe
+  clearBeacon();
   const r = rooms[state.room];
   if (source === 'pedestal' && state.focused?.data.frugalWorlds) consult(r, state.focused);
   closeCard();
@@ -1040,6 +1070,119 @@ function openFrugal(source = 'hud') {
     .to(frugalLens, { fov: 58, duration: 0.35, ease: 'power2.out', onUpdate: setFrugalFov }, 0);
 }
 $('btn-frugal').addEventListener('click', () => openFrugal('hud'));
+
+// ---------------------------------------------------------------------------
+// Cyber Escape Challenge (AMAN Technologies × SupNum, src/cyberEscape.js)
+// Its own HUD section (any room) + Room 5's 2008 station. Solving it shows the
+// "Zero-Trust verified" badge and Astro's confirmation.
+// ---------------------------------------------------------------------------
+const btnCyber = $('btn-cyber');
+const cyber = createCyberEscape({
+  reducedMotion: REDUCED_MOTION,
+  onOpen: () => {
+    closeCard();
+    closeTour();
+    player.enabled = false;
+    narrator.hold(); // the game has the sound: Astro waits (and resumes after)
+    audio.duck(true);
+    clearBeacon();
+    ui.mouseHint.classList.remove('on');
+  },
+  onClose: ({ solved }) => {
+    player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
+    if (state.started && !state.finale) player.lock(); // fine after a click; otherwise the "click to steer" hint
+    updateMouseHint();
+    audio.duck(false);
+    let lines = [];
+    if (solved && !state.cyberSolved) {
+      state.cyberSolved = true;
+      btnCyber.classList.add('is-solved');
+      btnCyber.setAttribute('aria-label', 'Cyber Escape Challenge — Zero-Trust vérifié');
+      toast('Zero-Trust vérifié — Breach Protocol neutralisé.', 4500);
+      lines = [CUES.breachNeutralized];
+      // a warning cut off by opening the game is moot now
+      if (narrator.pending) narrator.pending.lines = narrator.pending.lines.filter((l) => l !== CUES.breachWarning);
+    }
+    // the iframe is already gone: Astro's confirmation first, then anything he was cut off saying
+    narrator.release(lines, rooms[state.room].mnemo);
+  },
+});
+// ---------------------------------------------------------------------------
+// "Défis du jury": mission board + guided trip to each challenge's station
+// (src/challenges.js). [ M'y emmener ] warps to the room, walks up to the
+// station and lights a beacon on it; [ Lancer le défi ] opens it right away.
+// ---------------------------------------------------------------------------
+let beacon = null; // { b, until } — the waypoint on the station we guided to
+function clearBeacon() { beacon?.b.dispose(); beacon = null; }
+const BEACON_TAG_Y = { casse: 2.15, frugal: 2.95, cyber: 2.8 }; // above each station's screen / label
+
+const board = createChallengeBoard({
+  rooms: ROOMS.map((d, index) => ({ index, years: d.years, title: d.title, color: hex(d.light) })),
+  onOpen: () => {
+    closeCard();
+    closeTour();
+    player.enabled = false;
+    player.unlock();
+    updateMouseHint();
+  },
+  onClose: () => {
+    player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
+    updateMouseHint();
+  },
+  onGuide: (c) => guideTo(c),
+  onLaunch: (c) => launchChallenge(c),
+});
+function openBoard() {
+  if (!state.started || state.finale || state.transitioning || casse.isOpen || frugal.isOpen || cyber.isOpen) return;
+  board.open(state.room);
+}
+$('btn-challenges').addEventListener('click', () => (board.isOpen ? board.close() : openBoard()));
+
+/** Take the visitor to a challenge: warp to its room, walk up to the station, light the beacon. */
+function guideTo(c) {
+  if (!state.started || state.finale || state.transitioning || casse.isOpen || frugal.isOpen || cyber.isOpen) return;
+  closeCard();
+  closeTour();
+  const arrive = () => {
+    const r = rooms[c.room];
+    const ex = r.exhibits.find((e) => c.matches(e.data));
+    if (!ex || state.room !== c.room) return;
+    const p = standFor(ex);
+    const from = worldToHall(state.room, player.position, new THREE.Vector3());
+    const dist = Math.hypot(p.local.x - from.x, p.local.z - from.z);
+    const yawWalk = dist > 0.6 ? angleNear(yawToWorld(localYaw(p.local.x - from.x, p.local.z - from.z)), player.yaw) : player.yaw;
+    const yawEnd = angleNear(yawToWorld(p.yaw), yawWalk);
+    const b = makeBeacon(c, BEACON_TAG_Y[c.id] ?? 2.6);
+    ex.root.add(b.group);
+    beacon = { b, until: elapsed + 45 };
+    if (rail.on) { rail.index = Math.max(0, rail.points.findIndex((q) => q.ex === ex)); railRender(); }
+    player.enabled = false;
+    railWalk(p.local.clone(), {
+      duration: REDUCED_MOTION ? 0.3 : THREE.MathUtils.clamp(dist / 2.2, 0.8, 3.2),
+      yawWalk, yawEnd, pitch: p.pitch,
+      onDone: () => {
+        player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen && !board.isOpen;
+        if (!player.touch && player.enabled) player.lock();
+        updateMouseHint();
+      },
+    });
+    toast(`Défi 0${c.n} — ${c.name} · Salle ${c.room}. ${c.how}`, 6500);
+  };
+  if (state.room !== c.room) warpTo(c.room, 'entry', arrive);
+  else arrive();
+}
+
+/** Open a challenge directly, from wherever the visitor is. */
+function launchChallenge(c) {
+  if (c.id === 'casse') casse.open('hud', rooms[state.room].data.id);
+  else if (c.id === 'frugal') openFrugal('hud');
+  else if (c.id === 'cyber') cyber.open('hud', rooms[state.room].data.id);
+}
+
+btnCyber.addEventListener('click', () => {
+  if (!state.started || state.finale || state.transitioning || casse.isOpen || frugal.isOpen) return;
+  cyber.open('hud', rooms[state.room]?.data.id);
+});
 function updateMouseHint() {
   const show = state.started && !player.touch && !player.locked && !state.cardOpen && !state.tourOpen && !state.finale;
   ui.mouseHint.classList.toggle('on', show);
@@ -1136,7 +1279,8 @@ ui.soundBtn.addEventListener('click', toggleSound);
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
-  if (!state.started || state.awakening || casse.isOpen || frugal.isOpen) return;
+  if (!state.started || state.awakening || casse.isOpen || frugal.isOpen || cyber.isOpen || board.isOpen) return;
+  if (e.code === 'KeyJ') { e.preventDefault(); openBoard(); return; }
   if (e.code === 'KeyV') { state.tourOpen ? closeTour() : openTour(); }
   else if (e.code === 'KeyM') toggleSound();
   else if (e.code === 'Escape') {
@@ -1163,6 +1307,7 @@ function enterRoom(i, arrival) {
   });
   state.room = i;
   state.focused = null;
+  clearBeacon();
 
   // Ambience
   fogColor.copy(r.fogColor);
@@ -1216,7 +1361,7 @@ function enterRoom(i, arrival) {
 }
 
 /** 0.8 s warp: FOV 75° → 115° → 75°, white/cyan flash, rolling year counter. */
-function warpTo(to, arrival) {
+function warpTo(to, arrival, onArrive = null) {
   if (state.transitioning) return;
   const fromRoom = rooms[state.room].data;
   const toRoom = rooms[to].data;
@@ -1231,6 +1376,7 @@ function warpTo(to, arrival) {
     state.transitioning = false;
     player.enabled = !state.cardOpen && !state.tourOpen && !state.finale;
     updateChrono(rooms[state.room]);
+    onArrive?.();
   };
 
   if (REDUCED_MOTION) {
@@ -1283,17 +1429,23 @@ const railUi = { nav: $('rail'), dots: $('rail-dots'), label: $('rail-label'), p
 const angleNear = (a, ref) => ref + Math.atan2(Math.sin(a - ref), Math.cos(a - ref));
 const localYaw = (dx, dz) => Math.atan2(-dx, -dz); // yaw that faces (dx, dz) in hall coordinates
 
+/** Where to stand to use an exhibit / terminal (hall coordinates) and which way to look. */
+function standFor(ex) {
+  if (ex.facing) { // terminals are angled: stand in front of the screen
+    const f = ex.facing(new THREE.Vector3());
+    return { local: ex.root.position.clone().addScaledVector(f, 1.45).setY(0), yaw: localYaw(-f.x, -f.z), pitch: -0.2 };
+  }
+  const s = ex.root.position, side = Math.sign(s.z) || 1;
+  return { local: new THREE.Vector3(s.x, 0, s.z - side * 1.55), yaw: localYaw(0, side), pitch: -0.14 };
+}
+
 function railPointsFor(r) {
   const pts = [];
   const prevYears = ROOMS[r.index - 1]?.years;
   const nextYears = ROOMS[r.index + 1]?.years ?? '03.12.2026';
   if (r.index > 0) pts.push({ kind: 'door', door: r.doors.prev, label: `Portail · ${prevYears}`, local: new THREE.Vector3(DOOR_X, 0, -2.6), yaw: Math.PI, pitch: 0 });
   const hub = { kind: 'hub', label: r.index === 0 ? `${GUIDE_NAME} · Terre 2046` : 'Écran de l\'époque', local: HALL.spawn.clone(), yaw: Math.PI / 2, pitch: 0.04 };
-  const exPoint = (ex) => {
-    const s = ex.root.position, side = Math.sign(s.z) || 1;
-    const local = new THREE.Vector3(s.x, 0, s.z - side * 1.55);
-    return { kind: 'exhibit', ex, label: ex.data.title, local, yaw: localYaw(0, side), pitch: -0.14 };
-  };
+  const exPoint = (ex) => ({ kind: 'exhibit', ex, label: ex.data.title, ...standFor(ex) });
   const [a, b, c, d] = r.exhibits.map(exPoint);
   // walk order: the first pair (vestibule side), the screen, then the pair by the screen
   if (r.index === 0) pts.push(hub, a, b, c, d);
@@ -1326,7 +1478,7 @@ function railRender() {
 const canRail = () => rail.on && state.started && player.enabled && !state.transitioning && !state.finale && !rail.moving;
 
 /** Tween the player along a straight line in hall coordinates. */
-function railWalk(to, { duration, yawWalk, yawEnd, pitch, ease = 'power2.inOut' }) {
+function railWalk(to, { duration, yawWalk, yawEnd, pitch, ease = 'power2.inOut', onDone = null }) {
   const room = state.room;
   const from = worldToHall(room, player.position, new THREE.Vector3());
   const yaw0 = player.yaw, pitch0 = player.pitch;
@@ -1344,7 +1496,7 @@ function railWalk(to, { duration, yawWalk, yawEnd, pitch, ease = 'power2.inOut' 
       player.yaw = THREE.MathUtils.lerp(THREE.MathUtils.lerp(yaw0, yawWalk, turnIn), yawEnd, turnOut);
       if (pitch !== undefined) player.pitch = THREE.MathUtils.lerp(pitch0, pitch, t);
     },
-    onComplete: () => { rail.moving = false; rail.tween = null; },
+    onComplete: () => { rail.moving = false; rail.tween = null; onDone?.(); },
   });
 }
 
@@ -1742,6 +1894,7 @@ function tick(timestamp = performance.now()) {
   r.outside?.update(time, dt);
   r.landmarks?.update(time, dt);
   r.frugalWall?.update(time);
+  if (beacon) { beacon.b.update(time); if (time > beacon.until) clearBeacon(); }
 
   // Exhibits / terminals: reveal on approach, focus the one you look at
   camera.getWorldDirection(camFwd);
@@ -1785,7 +1938,8 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------------
 (async function boot() {
   // model + web fonts in parallel (canvases must be painted with the real fonts)
-  const [template, , astroModel] = await Promise.all([loadHallTemplate(), loadFonts(), loadAstro()]);
+  const [template, , astroModel, terminalModel] = await Promise.all([loadHallTemplate(), loadFonts(), loadAstro(), loadTerminal()]);
+  setTerminalModel(terminalModel); // Room 0's stabilization terminals (procedural kiosks if missing)
   logMeshNames(template);
   buildRooms(template, astroModel);
   if (state.prompt) rooms[0].exhibits[0].setPrompt(state.prompt);

@@ -216,6 +216,9 @@ export const astro = {
   firewallCleared: "Firewall cleared. Corrupted 2026 blocks purged—your vision is sharpening.",
   // [integration] Astro's line after closing the Frugal AI Living Worlds console (Room 3)
   frugalSynced: "Frugal neural link synchronized. Local memory archived with zero cloud overhead.",
+  // [integration] Cyber Escape Challenge (Room 5, 2008 station): the warning, then the confirmation
+  breachWarning: "Warning. An unauthorized intrusion, the Breach Protocol, is locking down the Return Portal to December 3, 2026. Clear its security rooms to seal the temporal bridge.",
+  breachNeutralized: "Breach Protocol neutralized. Temporal bridge to December 3, 2026 secured.",
   finale: [
     "You made it all the way back to the first spark of 2006. Your memory is at one hundred percent—not a single detail lost.",
     "Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up.",
@@ -453,7 +456,9 @@ export const eras = [
         year: 2008,
         title: "Cryptographie ouverte & réseaux décentralisés",
         tag: "Architecture numérique",
-        text: "Un livre blanc cryptographique de neuf pages a montré comment des réseaux pair-à-pair pouvaient vérifier la confiance mathématiquement, sans autorité centrale, inspirant les protocoles du web décentralisé."
+        text: "Un livre blanc cryptographique de neuf pages a montré comment des réseaux pair-à-pair pouvaient vérifier la confiance mathématiquement, sans autorité centrale, inspirant les protocoles du web décentralisé.",
+        // [integration] AMAN Technologies × SupNum Cyber Escape Challenge (src/cyberEscape.js)
+        cyberEscape: true
       },
       {
         year: 2007,
@@ -480,6 +485,8 @@ export const subtitlesFr = {
   oneLeftHint: "Une archive reste encore dans l'ombre... Approchez-vous. Chaque étape que vous réveillez rapproche votre esprit de la vérité.",
   firewallCleared: "Pare-feu neutralisé. Les blocs corrompus de 2026 sont purgés — votre vision s'éclaircit.",
   frugalSynced: "Lien neuronal frugal synchronisé. Mémoire locale archivée, sans aucune dépendance au cloud.",
+  breachWarning: "Attention. Une intrusion non autorisée, le Breach Protocol, verrouille le Portail de Retour vers le 3 décembre 2026. Franchissez ses salles de sécurité pour sceller le pont temporel.",
+  breachNeutralized: "Breach Protocol neutralisé. Le pont temporel vers le 3 décembre 2026 est sécurisé.",
   finale: [
     "Vous êtes remonté jusqu'à la première étincelle de 2006. Votre mémoire est intacte à cent pour cent — pas un seul détail perdu.",
     "Vous avez maintenant la réponse à la question tapée en 2026. Ce monde de 2046 n'est pas né de miracles. Il a été bâti par des scientifiques, des rêveurs et des gens ordinaires qui ont refusé d'abandonner.",

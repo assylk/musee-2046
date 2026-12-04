@@ -695,6 +695,8 @@ body.touch #mouse-hint { display: none; }
   color: var(--ink-primary);
 }
 
+.credits { margin-top: var(--s-4); font: 400 12px/1.5 var(--font-mono); letter-spacing: 0.04em; color: var(--text-muted); }
+
 /* ======================= Timeline (list view) ======================= */
 #timeline {
   position: fixed;
@@ -964,22 +966,7 @@ body.touch .term-send .term-hint { display: none; }
 .frugal-metrics i { font-style: normal; color: rgba(186, 230, 253, 0.45); margin: 0 2px; }
 .frugal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-left: auto; }
 .frugal-controls a.chip { text-decoration: none; }
-.frugal-langs { display: inline-flex; }
-.frugal-langs .chip { border-radius: 0; margin-left: -1px; text-transform: none; letter-spacing: 0.06em; }
-.frugal-langs .chip[aria-pressed='true'], .frugal-worlds .chip[aria-pressed='true'] { border-color: var(--frugal); background: rgba(16, 185, 129, 0.22); color: #ecfdf5; }
-#frugal-net .ico-offline, #frugal-net.is-offline .ico-online { display: none; }
-#frugal-net.is-offline .ico-offline { display: block; }
-#frugal-net.is-offline { border-color: #fbbf24; color: #fde68a; background: rgba(251, 191, 36, 0.12); }
-.frugal-worlds {
-  display: flex;
-  gap: var(--s-2);
-  padding: var(--s-2) var(--s-4);
-  overflow-x: auto;
-  scrollbar-width: thin;
-  border-bottom: 1px solid rgba(56, 189, 248, 0.2);
-}
-.frugal-worlds .chip { flex: none; text-transform: none; letter-spacing: 0.02em; font: 500 13px/1 var(--font-ui); }
-.frugal-frame { position: relative; height: 78vh; max-height: calc(100dvh - 190px); min-height: 280px; background: #000; }
+.frugal-frame { position: relative; height: 78vh; max-height: calc(100dvh - 140px); min-height: 280px; background: #000; }
 .frugal-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
 @media (max-width: 640px) {
@@ -1000,3 +987,173 @@ body.touch .term-send .term-hint { display: none; }
   #topbar .chip span, #topbar .chip kbd { display: none; }
   #topbar .chip { width: 36px; padding: 0; justify-content: center; }
 }
+
+/* ======================= Cyber Escape Challenge (AMAN × SupNum) ======================= */
+:root { --breach: #ef4444; --breach-2: #38bdf8; }
+#btn-cyber { position: absolute; right: var(--s-4); top: 124px; pointer-events: auto; }
+.chip--cyber {
+  border-color: rgba(239, 68, 68, 0.7);
+  border-right-color: rgba(56, 189, 248, 0.7);
+  color: #fecaca;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.16), rgba(56, 189, 248, 0.1)), var(--surface-1);
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.3);
+  animation: breach-pulse 2.4s ease-in-out infinite;
+}
+.chip--cyber:hover:not(:disabled) { border-color: var(--breach); color: #fff; }
+@keyframes breach-pulse { 50% { box-shadow: 0 0 28px rgba(239, 68, 68, 0.55); } }
+#btn-cyber .ico-verified, #btn-cyber .cyber-badge { display: none; }
+#btn-cyber.is-solved { border-color: #10b981; color: #a7f3d0; background: rgba(16, 185, 129, 0.16); box-shadow: 0 0 16px rgba(16, 185, 129, 0.3); animation: none; }
+#btn-cyber.is-solved .ico-lock, #btn-cyber.is-solved .cyber-label { display: none; }
+#btn-cyber.is-solved .ico-verified, #btn-cyber.is-solved .cyber-badge { display: inline; }
+#btn-cyber.is-solved .ico-verified { display: block; }
+.chip--cyber-primary { border-color: #10b981; background: rgba(16, 185, 129, 0.16); color: #d1fae5; }
+.chip--cyber-primary:hover:not(:disabled) { background: #10b981; color: var(--surface-0); }
+
+#cyber-escape-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: var(--s-3);
+  background: rgba(10, 4, 8, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#cyber-escape-modal[hidden] { display: none; }
+.cyber-window {
+  display: flex;
+  flex-direction: column;
+  width: min(92vw, 1600px);
+  max-height: calc(100dvh - 2 * var(--s-3));
+  border: 1px solid var(--breach);
+  border-right-color: var(--breach-2);
+  border-bottom-color: var(--breach-2);
+  background: rgba(12, 6, 10, 0.92);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.22), 0 0 48px rgba(239, 68, 68, 0.28), 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+.cyber-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.35);
+}
+.cyber-id { display: flex; align-items: center; gap: var(--s-2); font: 700 13px/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: #fecaca; }
+.cyber-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--breach); box-shadow: 0 0 10px var(--breach); animation: blink 1.1s steps(1) infinite; }
+.cyber-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-left: auto; }
+.cyber-controls a.chip { text-decoration: none; }
+.cyber-lore { flex-basis: 100%; margin: 0; padding-left: var(--s-2); border-left: 2px solid var(--breach-2); font: 400 13px/1.5 var(--font-ui); color: #bae6fd; }
+.cyber-frame { position: relative; height: 82vh; max-height: calc(100dvh - 150px); min-height: 280px; background: #000; }
+.cyber-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+@media (max-width: 640px) {
+  #btn-cyber { top: calc(60px + env(safe-area-inset-top)); right: max(var(--s-3), env(safe-area-inset-right)); width: 40px; height: 40px; padding: 0; justify-content: center; }
+  #btn-cyber span { display: none !important; }
+  #cyber-escape-modal { padding: 0; }
+  .cyber-window { width: 100vw; height: 100dvh; max-height: none; border: 0; }
+  .cyber-bar { padding: max(var(--s-2), env(safe-area-inset-top)) var(--s-3) var(--s-2); gap: var(--s-2); }
+  .cyber-id { font-size: 11px; }
+  .cyber-controls { margin-left: 0; }
+  #cyber-newtab span, #cyber-close kbd { display: none; }
+  .cyber-lore { font-size: 12px; }
+  .cyber-frame { flex: 1; height: auto; max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) { .chip--cyber, .cyber-dot { animation: none; } }
+
+/* ======================= Jury mission board (Défis du jury) ======================= */
+.chip--jury { border-color: rgba(251, 191, 36, 0.7); color: #fde68a; box-shadow: 0 0 16px rgba(251, 191, 36, 0.22); }
+.chip--jury:hover:not(:disabled) { border-color: #fbbf24; color: #fff7d6; }
+#challenges {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 15;
+  width: min(900px, calc(100vw - 2 * var(--s-4)));
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow-y: auto;
+  padding: var(--s-5);
+  --bc: #fbbf24;
+  --bracket: 16px;
+  background-color: var(--surface-2);
+  border-top: 2px solid #fbbf24;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  translate: -50% -48%;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s var(--ease), translate 0.3s var(--ease), visibility 0s 0.3s;
+  user-select: text;
+}
+#challenges.open { opacity: 1; visibility: visible; translate: -50% -50%; transition: opacity 0.25s var(--ease), translate 0.3s var(--ease); }
+.ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s-4); }
+.ch-kicker { font: 700 11px/1 var(--font-mono); letter-spacing: 0.3em; text-transform: uppercase; color: #fbbf24; }
+#challenges h2 { margin: var(--s-2) 0 var(--s-1); font: 400 24px/1.2 var(--font-display); letter-spacing: 0.04em; }
+.ch-intro { font: 300 14px/1.5 var(--font-ui); color: var(--text-muted); max-width: 620px; }
+
+/* the six rooms as a strip, 2046 → 2006, with a pin per challenge */
+.ch-map { list-style: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: var(--s-5) 0 var(--s-4); }
+.ch-room {
+  position: relative;
+  min-height: 72px;
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-top: 3px solid color-mix(in srgb, var(--c) 55%, transparent);
+  background: rgba(255, 255, 255, 0.02);
+}
+.ch-room.has { background: rgba(255, 255, 255, 0.05); }
+.ch-room.here::after { content: 'VOUS ÊTES ICI'; position: absolute; left: var(--s-2); bottom: 6px; font: 700 9px/1 var(--font-mono); letter-spacing: 0.12em; color: var(--text); opacity: 0.75; }
+.ch-room-n { display: block; font: 700 10px/1 var(--font-mono); letter-spacing: 0.16em; color: var(--text-muted); }
+.ch-room-y { display: block; margin-top: 4px; font: 400 12px/1.2 var(--font-display); color: var(--c); }
+.ch-pin {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pin);
+  color: #05070c;
+  font: 700 13px/26px var(--font-mono);
+  cursor: pointer;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pin) 30%, transparent), 0 0 14px var(--pin);
+  animation: pin-pulse 1.8s ease-in-out infinite;
+}
+@keyframes pin-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--pin) 18%, transparent), 0 0 20px var(--pin); } }
+
+.ch-list { list-style: none; display: grid; gap: var(--s-3); }
+.ch-card {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--pin);
+  background: rgba(255, 255, 255, 0.03);
+  transition: background 0.2s, border-color 0.2s;
+}
+.ch-card.focus { background: rgba(255, 255, 255, 0.07); border-color: color-mix(in srgb, var(--pin) 60%, transparent); border-left-color: var(--pin); }
+.ch-num { font: 400 30px/1 var(--font-display); color: var(--pin); }
+.ch-org { font: 700 11px/1.4 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pin); }
+.ch-card h3 { margin: var(--s-1) 0 var(--s-2); font: 500 18px/1.3 var(--font-ui); }
+.ch-where { font: 400 14px/1.5 var(--font-ui); }
+.ch-where span { color: var(--text-muted); }
+.ch-what { margin-top: var(--s-2); font: 300 14px/1.55 var(--font-ui); }
+.ch-how { margin-top: var(--s-1); font: 400 12px/1.5 var(--font-mono); color: var(--text-muted); }
+.ch-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.ch-go { border-color: var(--pin); background: color-mix(in srgb, var(--pin) 16%, transparent); }
+.ch-go:hover:not(:disabled) { background: var(--pin); color: #05070c; }
+.ch-keys { margin-top: var(--s-4); font: 400 12px/1.8 var(--font-ui); color: var(--text-muted); }
+body.touch .ch-keys, body.touch .ch-go kbd { display: none; }
+
+@media (max-width: 640px) {
+  #challenges { width: 100vw; max-height: 100dvh; height: 100dvh; padding: calc(var(--s-4) + env(safe-area-inset-top)) var(--s-4) var(--s-5); translate: -50% -50%; }
+  .ch-map { grid-template-columns: repeat(3, 1fr); }
+  .ch-card { grid-template-columns: 1fr; }
+  .ch-num { font-size: 22px; }
+  /* the top bar now holds 4 chips: the two section buttons sit under the sync gauge */
+  #btn-frugal { top: calc(60px + env(safe-area-inset-top)); left: auto; right: calc(max(var(--s-3), env(safe-area-inset-right)) + 48px); }
+  #chrono { max-width: calc(100vw - 210px); }
+}
+@media (prefers-reduced-motion: reduce) { .ch-pin { animation: none; } #challenges { transition: none; } }

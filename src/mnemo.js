@@ -174,8 +174,35 @@ export class Narrator {
     if (this.voiceOn) this.voice.prefetch(lines);
   }
 
+  /**
+   * Silence the guide while something else has the sound (an iframe console).
+   * What was being said, and anything asked for meanwhile, waits for release().
+   */
+  hold() {
+    if (this.held) return;
+    const interrupted = this.current ? [this.current, ...this.queue] : [];
+    this.pending = interrupted.length ? { lines: interrupted, speaker: this.speaker } : null;
+    this.stop();
+    this.held = true;
+  }
+
+  /** End hold(): say `lines` first, then whatever was interrupted or asked for while held. */
+  release(lines = [], speaker = null) {
+    if (!this.held) return lines.length ? this.say(lines, speaker) : Promise.resolve();
+    this.held = false;
+    const pending = this.pending;
+    this.pending = null;
+    const all = [...lines, ...(pending?.lines ?? [])].filter((l, i, a) => a.indexOf(l) === i);
+    return all.length ? this.say(all, speaker ?? pending?.speaker) : Promise.resolve();
+  }
+
   /** Queue lines; resolves when they've all been shown. Replaces anything pending. */
   say(lines, speaker = null) {
+    if (this.held) { // keep it for release(), after the console closes
+      const prev = this.pending?.lines ?? [];
+      this.pending = { lines: [...prev, ...lines], speaker: speaker ?? this.pending?.speaker };
+      return Promise.resolve();
+    }
     this.stop();
     const token = ++this._token;
     this.speaker = speaker;
@@ -186,6 +213,7 @@ export class Narrator {
   stop() {
     this._token++;
     this.queue = [];
+    this.current = null;
     this.voice.stop();
     gsap.killTweensOf(this.el);
     gsap.to(this.el, { opacity: 0, duration: 0.3 });
@@ -195,7 +223,9 @@ export class Narrator {
   async _next(token) {
     while (this.queue.length && token === this._token) {
       const line = this.queue.shift();
+      this.current = line;
       await this._show(line, token);
+      if (token === this._token) this.current = null;
     }
     if (token === this._token) {
       gsap.to(this.el, { opacity: 0, duration: 0.6, delay: 0.2 });

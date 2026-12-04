@@ -16,7 +16,7 @@ export class AudioFX {
     const ctx = new AC();
     this.ctx = ctx;
     this.master = ctx.createGain();
-    this.master.gain.value = this.enabled ? 0.7 : 0;
+    this.master.gain.value = this.enabled && !this.ducked ? 0.7 : 0;
     this.master.connect(ctx.destination);
     // 2 s of white noise, reused by every noise source
     const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -27,10 +27,20 @@ export class AudioFX {
 
   setEnabled(on) {
     this.enabled = on;
+    this._applyMaster(0.15);
+  }
+
+  /** Fade the museum's ambience and effects out while an embedded site (iframe) has the sound. */
+  duck(on) {
+    this.ducked = on;
+    this._applyMaster(on ? 0.12 : 0.4);
+  }
+
+  _applyMaster(tau) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
-    this.master.gain.setTargetAtTime(on ? 0.7 : 0, t, 0.15);
+    this.master.gain.setTargetAtTime(this.enabled && !this.ducked ? 0.7 : 0, t, tau);
   }
 
   _noise(loop = true) {

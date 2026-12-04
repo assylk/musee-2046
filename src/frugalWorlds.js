@@ -6,38 +6,27 @@ import { FONT } from './typeface.js';
 // à tous, même sans Internet": the deployed AI Human NPC Worlds microservice,
 // shown inside Room 3 (2029 — 2022) and reachable from the HUD.
 //
-// - FrugalWall: a 16:9 holographic wall screen (3.6 × 2.0 m) above the 2026
-//   exhibit, listing the five worlds with a live telemetry badge, plus an
-//   emerald / cyan halo around that exhibit's pedestal
-// - createFrugalConsole: #frugal-worlds-modal with the worlds site in an iframe,
-//   an online / offline simulator, a language switcher and a world selector.
-//   The iframe is created on open and blanked + removed on close, so the worlds
-//   (WebGL, audio) only use memory while the console is visible.
+// - FrugalWall: a 16:9 holographic screen (2.5 × 1.4 m) standing in place of
+//   the 2026 exhibit's hologram, on its station, listing the five worlds with a live telemetry
+//   badge, plus an emerald / cyan halo around the pedestal
+// - createFrugalConsole: #frugal-worlds-modal with the worlds site in an iframe
+//   (it opens on the worlds list; choosing a world, the language and the
+//   offline mode happen inside the site itself). The iframe is created on open
+//   and blanked + removed on close, so the worlds (WebGL, audio) only use
+//   memory while the console is visible.
 //
 // Messages from the worlds site (accepted only from its origin):
 //   { type: 'CLOSE_WORLDS_IFRAME' }            → close the console
 //   { type: 'NPC_MEMORY_SYNCED', npcName }     → onNpcSynced(npcName)
-// Messages to it, after each load and on every toggle:
-//   { type: 'SET_OFFLINE_MODE', offline }      { type: 'SET_LANGUAGE', lang }
 
 export const FRUGAL_WORLDS_URL = (import.meta.env?.VITE_FRUGAL_WORLDS_URL || 'https://archives-2046.vercel.app').replace(/\/$/, '');
 
-export const WORLDS = [
-  { path: '/mondes', label: 'Tous les mondes', screen: null },
-  { path: '/monde/berlin', label: 'Berlin 2006 — Jonas', screen: 'BERLIN 2006' },
-  { path: '/monde/concert', label: 'Concert 2009 — Scène', screen: 'CONCERT 2009' },
-  { path: '/monde/era0', label: 'Genève 2012 — Dr Elias Morel & Nora', screen: 'GENÈVE 2012' },
-  { path: '/monde/era1', label: 'Hanford 2015 — Dr Aïcha Diallo & Tomás', screen: 'HANFORD 2015' },
-  { path: '/monde/tn', label: 'Sidi Bou Saïd — Amine, Sana & Am Hédi', screen: 'SIDI BOU SAÏD' },
-];
+/** The five worlds, as named on Room 3's wall screen. */
+const WORLD_NAMES = ['BERLIN 2006', 'CONCERT 2009', 'GENÈVE 2012', 'HANFORD 2015', 'SIDI BOU SAÏD'];
 
-export const LANGS = [
-  { code: 'fr', label: 'FR' },
-  { code: 'en', label: 'EN' },
-  { code: 'ar', label: 'AR' },
-  { code: 'hassaniya', label: 'Hassaniya' },
-];
-
+const SCREEN_SCALE = 0.7; // 3.6 × 2.0 m design shown at 2.52 × 1.4 m
+const SCREEN_YAW = 0.26; // ~15°, turned a little to the visitor's right
+const FLOAT_Y = 1.05 + SCREEN_SCALE; // screen centre: bottom edge just above the pedestal (~1.05 m)
 const EMERALD = '#10b981';
 const CYAN = '#38bdf8';
 
@@ -54,9 +43,10 @@ export function worldsUrl(path = '/mondes', { lang = 'fr', offline = false } = {
 export class FrugalWall {
   /**
    * @param {THREE.Object3D} hall   the hall the exhibit lives in (hall coordinates)
-   * @param {THREE.Object3D} exhibitRoot  the 2026 exhibit (its pedestal gets the halo)
+   * @param {import('./exhibits.js').Exhibit} exhibit  the 2026 exhibit: the screen replaces its hologram
    */
-  constructor(hall, exhibitRoot) {
+  constructor(hall, exhibit) {
+    const exhibitRoot = exhibit.root;
     const spot = exhibitRoot.position;
     const side = Math.sign(spot.z) || 1;
 
@@ -67,11 +57,17 @@ export class FrugalWall {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
 
+    // the full 3.6 × 2.0 m screen stands where the station's hologram was,
+    // just above the pedestal, facing the corridor and tilted slightly toward
+    // the visitor
+    this.float = new THREE.Group();
+    this.float.name = 'FrugalWorldsScreen';
+    this.float.position.y = FLOAT_Y;
+    this.float.rotation.y = side > 0 ? Math.PI : 0;
     this.root = new THREE.Group();
-    this.root.name = 'FrugalWorldsWall';
-    // on the side wall behind the exhibit, facing the corridor
-    this.root.position.set(spot.x, 2.0, spot.z + side * 1.2);
-    this.root.rotation.y = side > 0 ? Math.PI : 0;
+    this.root.rotation.set(0.06, SCREEN_YAW, 0, 'YXZ');
+    this.root.scale.setScalar(SCREEN_SCALE);
+    this.float.add(this.root);
 
     this.screen = new THREE.Mesh(
       new THREE.PlaneGeometry(3.6, 2.0),
@@ -98,7 +94,10 @@ export class FrugalWall {
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 2.6), this.haloMat);
     halo.position.z = -0.01;
     this.root.add(halo);
-    hall.add(this.root);
+    exhibitRoot.add(this.float);
+    // the screen replaces the hologram, its light beam and the floating title label
+    exhibit.holoPivot.visible = false;
+    exhibitRoot.traverse((o) => { if (o.isSprite || o.material === exhibit.beamMat) o.visible = false; });
 
     // pedestal halo: emerald floor ring + cyan collar
     this.ringMat = new THREE.MeshBasicMaterial({ color: EMERALD, transparent: true, opacity: 0.7, side: THREE.DoubleSide, toneMapped: false, depthWrite: false });
@@ -116,6 +115,7 @@ export class FrugalWall {
   }
 
   update(t) {
+    this.float.position.y = FLOAT_Y + Math.sin(t * 1.2) * 0.04; // gentle hover
     this.haloMat.opacity = 0.1 + 0.05 * Math.sin(t * 1.6);
     this.ringMat.opacity = 0.5 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.4));
     if (t - this._last < 0.1) return; // ~10 fps is plenty for a screen
@@ -149,9 +149,8 @@ export class FrugalWall {
     g.fillText('Conversez avec des témoins de l\'histoire — IA frugale, même sans Internet', 70, 228, w - 140);
 
     // the five worlds
-    const worlds = WORLDS.filter((x) => x.screen);
     const cw = 268, gap = 22, x0 = (w - (cw * 5 + gap * 4)) / 2, y0 = 290, ch = 330;
-    worlds.forEach((world, i) => {
+    WORLD_NAMES.forEach((name, i) => {
       const x = x0 + i * (cw + gap);
       const live = Math.floor(t * 0.6) % 5 === i; // one world "speaks" at a time
       g.fillStyle = live ? 'rgba(16,185,129,0.16)' : 'rgba(56,189,248,0.06)';
@@ -175,7 +174,7 @@ export class FrugalWall {
       g.fillStyle = '#e5e7eb';
       g.font = `700 30px ${FONT.mono}`;
       g.textAlign = 'center';
-      g.fillText(world.screen, cx, y0 + 250, cw - 24);
+      g.fillText(name, cx, y0 + 250, cw - 24);
       g.fillStyle = live ? EMERALD : 'rgba(229,231,235,0.55)';
       g.font = `700 20px ${FONT.mono}`;
       g.fillText(live ? 'EN CONVERSATION' : 'PRÊT', cx, y0 + 294);
@@ -221,53 +220,23 @@ export function createFrugalConsole({ reducedMotion, onOpen, onClose, onNpcSynce
   const slot = modal.querySelector('.frugal-frame');
   const newTab = modal.querySelector('#frugal-newtab');
   const closeBtn = modal.querySelector('#frugal-close');
-  const netBtn = modal.querySelector('#frugal-net');
-  const langBox = modal.querySelector('.frugal-langs');
-  const worldBox = modal.querySelector('.frugal-worlds');
   const origin = new URL(FRUGAL_WORLDS_URL).origin;
+  const src = worldsUrl('/mondes'); // the worlds list, in French, online
+  newTab.href = src;
 
-  const settings = { path: '/mondes', lang: 'fr', offline: false };
   let iframe = null;
   let isOpen = false;
   let returnFocus = null;
 
-  // selector buttons
-  langBox.innerHTML = LANGS.map((l) => `<button type="button" class="chip" data-lang="${l.code}" aria-pressed="false">${l.label}</button>`).join('');
-  worldBox.innerHTML = WORLDS.map((wd) => `<button type="button" class="chip" data-path="${wd.path}" aria-pressed="false">${wd.label}</button>`).join('');
-
-  const url = () => worldsUrl(settings.path, settings);
-
-  function post(message) {
-    try { iframe?.contentWindow?.postMessage(message, origin); } catch { /* frame not ready */ }
-  }
-  function sync() {
-    post({ type: 'SET_OFFLINE_MODE', offline: settings.offline });
-    post({ type: 'SET_LANGUAGE', lang: settings.lang });
-  }
-
-  function renderControls() {
-    netBtn.setAttribute('aria-pressed', String(settings.offline));
-    netBtn.classList.toggle('is-offline', settings.offline);
-    netBtn.querySelector('span').textContent = settings.offline ? 'MODE HORS-LIGNE ACTIF' : 'EN LIGNE';
-    langBox.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === settings.lang)));
-    worldBox.querySelectorAll('[data-path]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.path === settings.path)));
-    newTab.href = url();
-  }
-
-  /** (Re)load the iframe with the current world / language / offline flag. */
   function load() {
-    renderControls();
-    const src = url();
-    if (!iframe) {
-      iframe = document.createElement('iframe');
-      iframe.title = 'Mondes de mémoire vivante — IA frugale';
-      iframe.allow = 'microphone; autoplay; fullscreen';
-      iframe.setAttribute('allowfullscreen', '');
-      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-      iframe.addEventListener('load', sync); // tell each fresh page the current mode
-      slot.append(iframe);
-    }
-    if (iframe.src !== src) iframe.src = src;
+    if (iframe) return;
+    iframe = document.createElement('iframe');
+    iframe.title = 'Mondes de mémoire vivante — IA frugale';
+    iframe.allow = 'microphone; autoplay; fullscreen';
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    iframe.src = src;
+    slot.append(iframe);
   }
 
   /** Free the worlds entirely: blank the page first so its WebGL context and audio are released. */
@@ -314,24 +283,6 @@ export function createFrugalConsole({ reducedMotion, onOpen, onClose, onNpcSynce
     }
   }
 
-  netBtn.addEventListener('click', () => {
-    settings.offline = !settings.offline;
-    post({ type: 'SET_OFFLINE_MODE', offline: settings.offline }); // live switch if the page supports it
-    load(); // and the ?offline= flag, for pages that read it on load
-  });
-  langBox.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-lang]');
-    if (!b || b.dataset.lang === settings.lang) return;
-    settings.lang = b.dataset.lang;
-    post({ type: 'SET_LANGUAGE', lang: settings.lang });
-    load();
-  });
-  worldBox.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-path]');
-    if (!b || b.dataset.path === settings.path) return;
-    settings.path = b.dataset.path;
-    load();
-  });
   closeBtn.addEventListener('click', () => close('button'));
   addEventListener('keydown', (e) => {
     if (isOpen && e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close('escape'); }
@@ -345,6 +296,5 @@ export function createFrugalConsole({ reducedMotion, onOpen, onClose, onNpcSynce
     }
   });
 
-  renderControls();
   return { open, close, get isOpen() { return isOpen; } };
 }

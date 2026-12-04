@@ -748,17 +748,37 @@ export class Exhibit {
 }
 
 // ---------------------------------------------------------------- Borne
-// Survival terminal of the Stabilisation Chamber (hall 0). Same interface as
-// Exhibit, but it's a kiosk with a slanted screen instead of a hologram.
+// Stabilization terminal of the Stabilization Chamber (hall 0). Same interface
+// as Exhibit. Built from public/models/terminal.glb ("Scifi terminal" by
+// lorib2306, CC-BY — see terminal.js) when it loaded, else a simple kiosk.
+// Each terminal (and its spotlight) glows cyan until activated, flashes gold,
+// then settles emerald;
+// its live status (number, year, title, "press E") is drawn on its screen.
 const kioskMat = new THREE.MeshStandardMaterial({ color: 0x15151b, metalness: 0.75, roughness: 0.3 });
 const kioskBodyGeo = new THREE.BoxGeometry(0.56, 1.0, 0.36);
 const kioskHeadGeo = new THREE.BoxGeometry(0.72, 0.06, 0.5);
+const colliderMat = new THREE.MeshBasicMaterial({ visible: false }); // invisible, still hit by raycasts
+
+const TERMINAL_IDLE = '#38bdf8'; // cyan: waiting to be activated
+const TERMINAL_DONE = '#10b981'; // emerald: activated
+const TERMINAL_FLASH = '#fbbf24'; // gold: the moment of activation
+const SPOT_IDLE = 0.14; // spotlight opacity at rest
+
+let terminalModel = null; // prepared template from terminal.js (loadTerminal)
+/** Use the loaded terminal.glb for every Borne created after this call. */
+export function setTerminalModel(template) { terminalModel = template; }
 
 export class Borne {
-  constructor(data, color, spot, promptText = '') {
+  /**
+   * @param {object} data
+   * @param {number} color  room light colour (unused by the model, kept for the interface)
+   * @param {THREE.Vector3} spot  position in hall coordinates
+   * @param {THREE.Vector3} [faceTo]  point the terminal turns toward (hall coordinates)
+   */
+  constructor(data, color, spot, faceTo = null) {
     this.data = data;
     this.color = color;
-    this.promptText = promptText;
+    this.promptText = '';
     this.revealed = false;
     this.visited = false;
     this.focus = 0;
@@ -766,36 +786,67 @@ export class Borne {
     const root = new THREE.Group();
     root.name = `Borne_${data.borne}`;
     root.position.copy(spot);
-    // face the middle of the corridor
-    root.rotation.y = spot.z > 0 ? Math.PI : 0;
+    // face the given point (the middle of the chamber), else across the corridor
+    root.rotation.y = faceTo ? Math.atan2(faceTo.x - spot.x, faceTo.z - spot.z) : (spot.z > 0 ? Math.PI : 0);
     this.root = root;
 
-    this.pedestal = new THREE.Mesh(kioskBodyGeo, kioskMat);
-    this.pedestal.position.y = 0.5;
-    root.add(this.pedestal);
-    const head = new THREE.Mesh(kioskHeadGeo, kioskMat);
-    head.position.set(0, 1.03, 0.04);
-    head.rotation.x = -0.6;
-    root.add(head);
-
-    // screen
+    // live status canvas (wide on the model's screen, 3:2 on the kiosk)
+    const wide = !!terminalModel?.screen;
+    this.wide = wide;
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 640; this.canvas.height = 420;
+    this.canvas.width = wide ? 1024 : 640;
+    this.canvas.height = wide ? 520 : 420;
     this.tex = new THREE.CanvasTexture(this.canvas);
     this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.anisotropy = 4;
     this.screenMat = new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false });
-    this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.42), this.screenMat);
-    this.screen.position.set(0, 1.07, 0.08);
-    this.screen.rotation.x = -0.6;
-    root.add(this.screen);
 
-    // glow strip at the base + vertical light
-    this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff3355), toneMapped: false });
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.02, 0.38), this.glowMat);
-    strip.position.y = 0.02;
-    root.add(strip);
+    this.glowMats = []; // the model's emissive materials, tinted per state
+    if (terminalModel) {
+      const body = terminalModel.root.clone(true);
+      body.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (m.emissive) { m.emissive.set(TERMINAL_IDLE); m.emissiveIntensity = 1.4; this.glowMats.push(m); }
+        }
+      });
+      root.add(body);
+      const f = terminalModel.footprint;
+      this.pedestal = new THREE.Mesh(new THREE.BoxGeometry(f.x, f.y, f.z), colliderMat);
+      this.pedestal.position.y = f.y / 2;
+      root.add(this.pedestal);
+
+      const sc = terminalModel.screen;
+      if (sc) {
+        // lay the status display on the screen face, a little inside its bezel
+        const w = sc.width * 0.9, h = Math.min(sc.height * 0.86, w * (this.canvas.height / this.canvas.width));
+        this.screen = new THREE.Mesh(new THREE.PlaneGeometry(w, h), this.screenMat);
+        this.screen.position.copy(sc.center);
+        const m = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(sc.up, sc.normal), sc.up, sc.normal);
+        this.screen.quaternion.setFromRotationMatrix(m);
+      } else {
+        this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.42), this.screenMat);
+        this.screen.position.set(0, f.y + 0.05, 0);
+      }
+      root.add(this.screen);
+    } else {
+      this.pedestal = new THREE.Mesh(kioskBodyGeo, kioskMat);
+      this.pedestal.position.y = 0.5;
+      root.add(this.pedestal);
+      const head = new THREE.Mesh(kioskHeadGeo, kioskMat);
+      head.position.set(0, 1.03, 0.04);
+      head.rotation.x = -0.6;
+      root.add(head);
+      this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.42), this.screenMat);
+      this.screen.position.set(0, 1.07, 0.08);
+      this.screen.rotation.x = -0.6;
+      root.add(this.screen);
+    }
+
+    // spot from the ceiling: its colour shows the terminal's state
     this.spotMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff, transparent: true, opacity: 0.06, alphaMap: beamAlphaMap(),
+      color: new THREE.Color(TERMINAL_IDLE), transparent: true, opacity: SPOT_IDLE, alphaMap: beamAlphaMap(),
       depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     });
     const spotMesh = new THREE.Mesh(spotGeo, this.spotMat);
@@ -809,11 +860,14 @@ export class Borne {
 
   worldCenter() { return this.screen.getWorldPosition(this._world); }
 
+  /** Facing direction in hall coordinates (x, z) — where a visitor stands to use it. */
+  facing(out = new THREE.Vector3()) { return out.set(Math.sin(this.root.rotation.y), 0, Math.cos(this.root.rotation.y)); }
+
   draw(t) {
     const g = this.canvas.getContext('2d');
-    const w = 640, h = 420;
+    const w = this.canvas.width, h = this.canvas.height;
     const ok = this.visited;
-    const accent = ok ? '#4ade80' : '#f87171';
+    const accent = ok ? TERMINAL_DONE : TERMINAL_IDLE;
     g.fillStyle = '#05070c';
     g.fillRect(0, 0, w, h);
     g.globalAlpha = 0.12;
@@ -824,31 +878,35 @@ export class Borne {
     g.lineWidth = 2;
     g.strokeRect(14, 14, w - 28, h - 28);
     drawBrackets(g, 14, 14, w - 28, h - 28, 36, accent, 5);
+    const x = this.wide ? 56 : 40, tw = w - 2 * x;
+    const ys = this.wide ? [84, 190, 268, 334, 450, 422] : [66, 156, 222, 280, 370, 344];
     g.fillStyle = accent;
-    g.font = `700 24px ${FONT.mono}`;
-    g.fillText(`TERMINAL DE STABILISATION // 0${this.data.borne}`, 40, 66);
-    g.font = `54px ${FONT.display}`;
+    g.font = `700 ${this.wide ? 30 : 24}px ${FONT.mono}`;
+    g.fillText(`TERMINAL DE STABILISATION // 0${this.data.borne}`, x, ys[0], tw);
+    g.font = `${this.wide ? 72 : 54}px ${FONT.display}`;
     g.fillStyle = '#e5e7eb';
-    g.fillText(this.data.year, 40, 156, 560);
-    g.font = `500 34px ${FONT.ui}`;
-    g.fillText(this.data.title, 40, 222, 560);
-    g.font = `400 24px ${FONT.mono}`;
+    g.fillText(this.data.year, x, ys[1], tw);
+    g.font = `500 ${this.wide ? 46 : 34}px ${FONT.ui}`;
+    g.fillText(this.data.title, x, ys[2], tw);
+    g.font = `400 ${this.wide ? 28 : 24}px ${FONT.mono}`;
     g.fillStyle = 'rgba(229,231,235,0.65)';
     if (this.data.borne === 1 && this.promptText) {
-      const p = this.promptText.length > 34 ? `${this.promptText.slice(0, 33)}…` : this.promptText;
-      g.fillText(`> "${p}"`, 40, 280, 560);
+      const max = this.wide ? 52 : 34;
+      const p = this.promptText.length > max ? `${this.promptText.slice(0, max - 1)}…` : this.promptText;
+      g.fillText(`> "${p}"`, x, ys[3], tw);
     } else {
-      g.fillText(this.data.tag.toUpperCase(), 40, 280, 560);
+      g.fillText(this.data.tag.toUpperCase(), x, ys[3], tw);
     }
     g.fillStyle = accent;
-    g.font = `700 28px ${FONT.mono}`;
+    g.font = `700 ${this.wide ? 36 : 28}px ${FONT.mono}`;
+    const box = this.wide ? 38 : 30;
     if (ok) {
-      drawBox(g, 40, 344, 30, accent, true);
-      drawCheck(g, 44, 348, 22, '#05070c', 4);
-      g.fillText('ACTIVÉ', 86, 370);
+      drawBox(g, x, ys[5], box, accent, true);
+      drawCheck(g, x + 4, ys[5] + 4, box - 8, '#05070c', 4);
+      g.fillText('ACTIVÉ', x + box + 16, ys[4]);
     } else {
-      if (Math.floor(t * 2) % 2 === 0) drawChevron(g, 40, 346, 26, accent);
-      g.fillText('APPUYEZ SUR E POUR ACTIVER', 76, 370);
+      if (Math.floor(t * 2) % 2 === 0) drawChevron(g, x, ys[5] + 2, box - 4, accent);
+      g.fillText('APPUYEZ SUR E POUR ACTIVER', x + box + 6, ys[4], tw - box);
     }
     this.tex.needsUpdate = true;
   }
@@ -861,8 +919,17 @@ export class Borne {
   markVisited() {
     if (this.visited) return;
     this.visited = true;
-    this.glowMat.color.set(0x6dffb0);
-    gsap.fromTo(this.spotMat, { opacity: 0.5 }, { opacity: 0.1, duration: 1.2 });
+    // gold flash at activation, settling to emerald
+    const flash = new THREE.Color(TERMINAL_FLASH), done = new THREE.Color(TERMINAL_DONE);
+    const k = { t: 0 };
+    const apply = () => {
+      for (const m of this.glowMats) m.emissive.copy(flash).lerp(done, k.t);
+      this.spotMat.color.copy(flash).lerp(done, k.t);
+    };
+    apply();
+    gsap.to(k, { t: 1, duration: 1.4, delay: 0.35, ease: 'power2.inOut', onUpdate: apply });
+    for (const m of this.glowMats) gsap.fromTo(m, { emissiveIntensity: 3 }, { emissiveIntensity: 1.4, duration: 1.6, ease: 'power2.out' });
+    gsap.fromTo(this.spotMat, { opacity: 0.5 }, { opacity: SPOT_IDLE, duration: 1.2 });
     this.draw(this._t);
   }
 

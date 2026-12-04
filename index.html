@@ -48,6 +48,12 @@
           <rect x="2.5" y="9.5" width="4" height="4" />
           <rect x="9.5" y="9.5" width="4" height="4" />
         </svg><span>Visite guidée</span><kbd>V</kbd></button>
+      <button id="btn-challenges" class="chip chip--jury" aria-haspopup="dialog" aria-controls="challenges"><svg class="ico"
+          viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" />
+          <circle cx="8" cy="8" r="2.5" />
+          <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
+        </svg><span>Défis du jury</span><kbd>J</kbd></button>
       <button id="btn-casse" class="chip chip--alert" aria-haspopup="dialog" aria-controls="casse-site-modal"><svg
           class="ico" viewBox="0 0 16 16" aria-hidden="true">
           <path d="M8 1.5l1.6 4.1 4.4.3-3.4 2.8 1.1 4.3L8 10.6 4.3 13l1.1-4.3L2 5.9l4.4-.3z" />
@@ -78,6 +84,15 @@
       aria-controls="frugal-worlds-modal"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 14.5V7.5M8 9.5C8 5.5 10.5 3 14 2.5c-.3 3.7-2.6 6.4-6 7zM8 11c0-2.8-1.9-4.6-5-5 .1 2.7 1.9 4.7 5 5z" />
       </svg><span>IA frugale</span></button>
+    <!-- AMAN × SupNum: Cyber Escape Challenge section (src/cyberEscape.js) -->
+    <button id="btn-cyber" class="chip chip--cyber" type="button" aria-haspopup="dialog"
+      aria-controls="cyber-escape-modal"><svg class="ico ico-lock" viewBox="0 0 16 16" aria-hidden="true">
+        <rect x="3" y="7" width="10" height="7.5" />
+        <path d="M5.2 7V5a2.8 2.8 0 015.6 0v2M8 10v2" />
+      </svg><svg class="ico ico-verified" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 1.5l5.5 2.2v4c0 3.2-2.3 5.6-5.5 6.8-3.2-1.2-5.5-3.6-5.5-6.8v-4z" />
+        <path d="M5.4 8.1l1.9 1.8 3.4-3.6" />
+      </svg><span class="cyber-label">Cyber Escape Challenge</span><span class="cyber-badge">Zero-Trust verified</span></button>
     <!-- Touch screens: stops along the hall (swipe up / down) — see the rail in src/main.js -->
     <nav id="rail" aria-label="Points de passage" hidden>
       <button id="rail-prev" class="chip chip--icon" type="button" aria-label="Point précédent"><svg class="ico"
@@ -158,16 +173,6 @@
         <p class="frugal-metrics">MODEL: Hybrid Local RAG/SLM <i>|</i> SIZE: 1.8 MB <i>|</i> RAM: ~35 MB <i>|</i>
           LATENCY: &lt;40ms</p>
         <div class="frugal-controls">
-          <button id="frugal-net" class="chip" type="button" aria-pressed="false"
-            aria-label="Basculer entre le mode en ligne et le mode hors ligne"><svg class="ico ico-online" viewBox="0 0 16 16"
-              aria-hidden="true">
-              <circle cx="8" cy="8" r="6" />
-              <path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14M8 2C6.2 3.7 5.4 5.7 5.4 8s.8 4.3 2.6 6" />
-            </svg><svg class="ico ico-offline" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M14.5 6.2L9.8 7.6 6 2.5H4.6l2 5.6-3.1.9-1.4-1.5H1l.9 3 .9 1.1 11.7-3.4c.8-.2 1.1-1 .6-1.6-.2-.3-.4-.4-.6-.4z" />
-              <path d="M1.5 14h13" />
-            </svg><span>EN LIGNE</span></button>
-          <div class="frugal-langs" role="group" aria-label="Langue des personnages"></div>
           <a id="frugal-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico"
               viewBox="0 0 16 16" aria-hidden="true">
               <path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4" />
@@ -178,10 +183,57 @@
             </svg><span>Sync &amp; retour au musée</span><kbd>Échap</kbd></button>
         </div>
       </header>
-      <nav class="frugal-worlds" aria-label="Choisir un monde"></nav>
       <div class="frugal-frame"></div>
     </div>
   </div>
+
+  <!-- Cyber Escape Challenge (AMAN Technologies × SupNum) — src/cyberEscape.js -->
+  <div id="cyber-escape-modal" role="dialog" aria-modal="true" aria-labelledby="cyber-title" aria-hidden="true" hidden>
+    <div class="cyber-window">
+      <header class="cyber-bar">
+        <div class="cyber-id">
+          <span class="cyber-dot" aria-hidden="true"></span>
+          <span id="cyber-title">Cyber Escape Challenge // AMAN ZERO-TRUST — BREACH PROTOCOL</span>
+        </div>
+        <div class="cyber-controls">
+          <a id="cyber-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico"
+              viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4" />
+            </svg><span>Ouvrir dans un onglet</span></a>
+          <button id="cyber-solved" class="chip chip--cyber-primary" type="button"><svg class="ico" viewBox="0 0 16 16"
+              aria-hidden="true">
+              <path d="M3 8.5l3.2 3L13 4.5" />
+            </svg><span>Escape réussi — sceller le portail</span></button>
+          <button id="cyber-close" class="chip" type="button" aria-label="Fermer la console Cyber Escape"><svg
+              class="ico" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+            </svg><span>Fermer</span><kbd>Échap</kbd></button>
+        </div>
+        <p class="cyber-lore">Mission : Franchissez les salles de sécurité du protocole pour sécuriser le pont temporel
+          ASTRO (2006 → 2046).</p>
+      </header>
+      <div class="cyber-frame"></div>
+    </div>
+  </div>
+
+  <!-- Jury mission board: where each partner challenge lives (src/challenges.js) -->
+  <section id="challenges" class="panel" role="dialog" aria-modal="true" aria-labelledby="challenges-title" aria-hidden="true">
+    <header class="ch-head">
+      <div>
+        <p class="ch-kicker">Ordre de mission // jury</p>
+        <h2 id="challenges-title">Défis du jury</h2>
+        <p class="ch-intro">Chaque défi est intégré à une salle du musée. Choisissez-en un : vous y êtes guidé, et une balise
+          lumineuse marque la station.</p>
+      </div>
+      <button class="chip chip--icon ch-close" type="button" aria-label="Fermer les défis du jury"><svg class="ico"
+          viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+        </svg></button>
+    </header>
+    <ol class="ch-map" aria-label="Plan des salles, de 2046 à 2006"></ol>
+    <ol class="ch-list"></ol>
+    <p class="ch-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> m'y emmener · <kbd>J</kbd> ou <kbd>Échap</kbd> fermer</p>
+  </section>
 
   <!-- Quick guided tour -->
   <aside id="tour" aria-label="Visite guidée rapide" aria-hidden="true">
@@ -225,6 +277,7 @@
           <button id="btn-restart">[ REFAIRE LE VOYAGE ]</button>
         </div>
         <p class="signature"><span>Équipe</span> Justice League</p>
+        <p class="credits">Modèle 3D des terminaux : « Scifi terminal » par lorib2306 (CC-BY)</p>
       </div>
     </div>
   </section>
