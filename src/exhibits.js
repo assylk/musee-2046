@@ -494,6 +494,82 @@ Object.assign(HOLOGRAMS, {
   },
 });
 
+// Holograms for the milestone-based script (rooms.js ICONS).
+Object.assign(HOLOGRAMS, {
+  satellite(m) { // Challenge One: cube-sat with solar wings, orbiting a small planet
+    const g = new THREE.Group();
+    const planet = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 10), m.wire);
+    planet.position.y = -0.12;
+    g.add(planet);
+    const sat = new THREE.Group();
+    sat.add(both(new THREE.BoxGeometry(0.07, 0.07, 0.07), m));
+    for (const s of [-1, 1]) {
+      const wing = both(new THREE.BoxGeometry(0.14, 0.005, 0.06, 4, 1, 1), m);
+      wing.position.x = s * 0.11;
+      sat.add(wing);
+    }
+    g.add(sat);
+    return { object: g, update: (t) => { const a = t * 0.9; sat.position.set(Math.cos(a) * 0.3, 0.06 + Math.sin(a) * 0.08, Math.sin(a) * 0.3); sat.rotation.y = -a; planet.rotation.y = t * 0.3; } };
+  },
+  go(m) { // AlphaGo: a 9×9 board with stones appearing one by one
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.48, 8, 8), m.wire);
+    board.rotation.x = -Math.PI / 2;
+    g.add(board);
+    const stoneGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.012, 16);
+    const stones = [];
+    for (let i = 0; i < 24; i++) {
+      const s = new THREE.Mesh(stoneGeo, i % 2 ? m.wire : m.solid.clone());
+      if (!(i % 2)) s.material.opacity = 0.9;
+      s.position.set((Math.floor(Math.random() * 9) - 4) * 0.06, 0.008, (Math.floor(Math.random() * 9) - 4) * 0.06);
+      g.add(s); stones.push(s);
+    }
+    g.rotation.x = 0.5;
+    return { object: g, update: (t) => { g.rotation.y = t * 0.25; const shown = Math.floor(t * 3) % (stones.length + 6); stones.forEach((s, i) => { s.visible = i < shown; }); } };
+  },
+  globe(m) { // Paris Agreement: a globe ringed by 196 signatory points
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), m.wire));
+    const pts = [];
+    for (let i = 0; i < 196; i++) {
+      const a = (i / 196) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * 0.3, Math.sin(a * 3) * 0.02, Math.sin(a) * 0.3));
+    }
+    const ring = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color: m.line.color, size: 0.012, transparent: true, depthWrite: false, toneMapped: false }));
+    ring.rotation.x = 0.35;
+    g.add(ring);
+    return { object: g, update: (t) => { g.children[0].rotation.y = t * 0.3; ring.rotation.y = -t * 0.15; } };
+  },
+  network(m) { // decentralised networks: nodes linked peer-to-peer, pulses travelling
+    const g = new THREE.Group();
+    const nodes = [];
+    for (let i = 0; i < 9; i++) {
+      const p = new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.3);
+      const n = new THREE.Mesh(new THREE.IcosahedronGeometry(0.025, 0), m.solid.clone());
+      n.material.opacity = 0.95;
+      n.position.copy(p);
+      g.add(n); nodes.push(p);
+    }
+    const links = [];
+    nodes.forEach((a, i) => nodes.forEach((b, j) => { if (j > i && a.distanceTo(b) < 0.32) links.push(a, b); }));
+    g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(links), m.line));
+    const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), m.solid.clone());
+    pulse.material.opacity = 1;
+    g.add(pulse);
+    return {
+      object: g,
+      update: (t) => {
+        g.rotation.y = t * 0.35;
+        if (links.length) {
+          const k = Math.floor(t * 1.5) % (links.length / 2);
+          const f = (t * 1.5) % 1;
+          pulse.position.lerpVectors(links[k * 2], links[k * 2 + 1], f);
+        }
+      },
+    };
+  },
+});
+
 // ---------------------------------------------------------------- helpers
 let beamAlpha;
 function beamAlphaMap() {

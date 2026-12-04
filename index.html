@@ -44,6 +44,7 @@
     <div id="hud" aria-live="polite">
       <div id="topbar">
         <button id="btn-tour" class="chip" aria-controls="tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4" height="4"/><rect x="9.5" y="2.5" width="4" height="4"/><rect x="2.5" y="9.5" width="4" height="4"/><rect x="9.5" y="9.5" width="4" height="4"/></svg><span>Guided tour</span><kbd>V</kbd></button>
+        <button id="btn-casse" class="chip chip--alert" aria-haspopup="dialog" aria-controls="casse-site-modal"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.1 4.4.3-3.4 2.8 1.1 4.3L8 10.6 4.3 13l1.1-4.3L2 5.9l4.4-.3z"/></svg><span>Casse-Site</span></button>
         <button id="btn-sound" class="chip" aria-pressed="true"><svg class="ico ico-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.8 5.6a3.4 3.4 0 010 4.8M12.6 3.8a6 6 0 010 8.4"/></svg><svg class="ico ico-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.5 6l4 4M14.5 6l-4 4"/></svg><span>Sound</span><kbd>M</kbd></button>
       </div>
       <div id="chrono">
@@ -77,7 +78,27 @@
       <h2 class="card-title" id="card-title"></h2>
       <p class="card-text"></p>
       <p class="card-extra"></p>
+      <button class="card-action" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5L3.5 9h4L7 14.5 12.5 7h-4z"/></svg><span></span></button>
       <p class="card-close"></p>
+    </div>
+
+    <!-- Quantum Firewall Diagnostic Console (Casse-Site) — src/casseSite.js -->
+    <div id="casse-site-modal" role="dialog" aria-modal="true" aria-labelledby="casse-title" aria-hidden="true" hidden>
+      <div class="casse-window">
+        <header class="casse-bar">
+          <div class="casse-badge">
+            <span class="casse-dot" aria-hidden="true"></span>
+            <span id="casse-title">ASTRO DIAGNOSTIC CONSOLE // MODULE: CASSE-SITE FIREWALL PURGE</span>
+            <span class="casse-state">STATUS: INTERFERENCE DETECTED</span>
+          </div>
+          <div class="casse-controls">
+            <a id="casse-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4"/></svg><span>Open in new tab</span></a>
+            <button id="casse-complete" class="chip chip--primary" type="button"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>Purge complete — sync memory</span></button>
+            <button id="casse-bypass" class="chip" type="button" aria-label="Bypass: close the diagnostic console"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span>Bypass</span><kbd>Esc</kbd></button>
+          </div>
+        </header>
+        <div class="casse-frame"></div>
+      </div>
     </div>
 
     <!-- Quick guided tour -->
@@ -93,15 +114,14 @@
     <!-- ===================== PROLOGUE ===================== -->
     <section id="prologue" aria-label="Prologue">
       <div class="terminal">
-        <p class="term-head">TERMINAL // UNKNOWN-AI v0.9 — 12.03.2026 16:39</p>
+        <p class="term-head">TERMINAL // UNKNOWN-AI v0.9 — 12.03.2026 23:59:59 UTC</p>
         <form id="term-form" autocomplete="off">
-          <label for="term-input" class="term-label">Ask a question into the unknown...</label>
-          <div class="term-row">
-            <span class="term-caret">&gt;</span>
-            <input id="term-input" type="text" maxlength="140" spellcheck="false" placeholder=" " aria-label="Your question" />
-            <span class="term-cursor" aria-hidden="true"></span>
+          <p class="term-label">Ask a question into the unknown...</p>
+          <p class="term-row"><span class="term-caret">&gt;</span> <span id="term-query" aria-live="polite"></span><span class="term-cursor" aria-hidden="true"></span></p>
+          <div class="term-send" hidden>
+            <button id="transmit" type="submit">[ TRANSMIT QUERY ]</button>
+            <span class="term-hint">or press ENTER</span>
           </div>
-          <p class="term-hint">Press Enter</p>
         </form>
         <div id="term-script" aria-live="polite"></div>
         <button id="enter" disabled>[ ENTER THE SANCTUARY ]</button>

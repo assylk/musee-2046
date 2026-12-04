@@ -1,30 +1,39 @@
 // src/scenario.js
 
-// The guide's name, shown on subtitles and the finale. (The museum itself is
-// the MNÉMO Sanctuary.)
-export const GUIDE_NAME = 'Atlas';
+export const GUIDE_NAME = 'Astro';
 
-export const mnemo = {
+// The deployed "Casse-Site" game, shown in-world as the Quantum Firewall
+// Diagnostic Console (Terminal 2 + the HUD button). Replace with the real
+// address, or set VITE_CASSE_SITE_URL in .env.local.
+// [integration] not part of the scenario text — needed by src/casseSite.js
+export const CASSE_SITE = {
+  url: "https://YOUR-CASSE-SITE-URL.vercel.app"
+};
+
+export const astro = {
+  initialPrompt: "In twenty years, will humanity actually make it—or did we run out of time?",
   prologue: [
-    "December 3, 2026. Query intercepted.",
-    "Quantum anomaly detected. Timeline fracture confirmed.",
+    "December 3, 2026 — 23:59:59 UTC. Query intercepted.",
+    "Quantum anomaly detected. Temporal bridge opened.",
     "Displacement in progress: +20 YEARS.",
     "Welcome to 2046."
   ],
   room0Opening: [
     "Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary.",
-    "Look up at that screen behind me. That is Earth in the year 2046. We made it. Against the odds, humanity found its way.",
+    "You asked whether humanity would make it. Look up at that screen behind me. That is Earth in the year 2046. We made it.",
     "Now, I need you to listen carefully. Your mind wasn't made for a jump like this. Without an anchor, your memories of this place are going to slip right through your fingers.",
     "Walk around this chamber and activate the four stabilization terminals. Steady yourself first... and then I'll show you how we got here."
   ],
   room0Unlocked: "Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark.",
-  oneLeftHint: "One archive remains in the dark... Step closer. Every spark you reawaken pulls your mind closer to the truth.",
+  oneLeftHint: "One archive remains in the dark... Step closer. Every milestone you reawaken pulls your mind closer to the truth.",
+  // [integration] Astro's reaction after the Casse-Site purge (Terminal 2)
+  firewallCleared: "Firewall cleared. Corrupted 2026 blocks purged—your vision is sharpening.",
   finale: [
     "You made it all the way back to the first spark of 2006. Your memory is at one hundred percent—not a single detail lost.",
-    "Now you know the truth. That world in 2046 wasn't built by miracles. It was built by ordinary people who refused to give up.",
+    "Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up.",
     "The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."
   ],
-  creditsNote: "Fictional exhibits imagined for Nuit de l'Info 2026 — The future is still ours to build."
+  creditsNote: "Fictional museum framing real historical milestones (2006–2026) and speculative futures (2027–2046) for Nuit de l'Info 2026."
 };
 
 export const introRoom = {
@@ -33,10 +42,10 @@ export const introRoom = {
   name: "Stabilization Chamber — 2046",
   lightColor: '#e2e8f0',
   fogColor: '#090d16',
+  transparentWalls: false,
   largeScreen: {
     title: "EARTH — YEAR 2046",
-    subtitle: "Biosphere Restored • Free Energy • Collective Memory Active",
-    image: "/images/world-2046-panorama.jpg"
+    subtitle: "Biosphere Restored • Clean Fusion Grid • Collective Memory Active"
   },
   portalNextLabel: "STEP BACK TO 2046 — 2038",
   stations: [
@@ -44,29 +53,26 @@ export const introRoom = {
       year: "12.03.2026",
       title: "The Prompt Anomaly",
       tag: "Origin of the Rift",
-      text: "Your question in that 2026 terminal tore open a twenty-year bridge. You are the only traveler from the past standing inside these walls.",
-      image: "/images/intro-1.jpg"
+      text: "Logged Query: \"In twenty years, will humanity actually make it—or did we run out of time?\" — Transmitted on December 3, 2026, this single question tore open a twenty-year quantum bridge into the ASTRO Sanctuary."
     },
     {
       year: "98% DECAY",
       title: "Memory Erosion",
-      tag: "Vital Warning",
-      text: "A 2026 mind naturally rejects memories from the future. Every era you explore in this museum will anchor 20% of your memory so you can carry it home.",
-      image: "/images/intro-2.jpg"
+      tag: "Quantum Firewall Diagnostic",
+      text: "Corrupted 2026 data blocks are jamming your neural link. Launch the Quantum Firewall Diagnostic to shatter the interference blocks and anchor 20% of your memory per era.",
+      hasCasseSiteTrigger: true
     },
     {
       year: "SYNC 100%",
       title: "The Neural Shield",
       tag: "Temporal Survival",
-      text: "Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in.",
-      image: "/images/intro-3.jpg"
+      text: "Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in."
     },
     {
       year: "2046 → 2006",
       title: "The Rewind Protocol",
       tag: "Sequence Engaged",
-      text: "To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open.",
-      image: "/images/intro-4.jpg"
+      text: "To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open."
     }
   ]
 };
@@ -78,37 +84,36 @@ export const eras = [
     name: "The Era of Fulfillment",
     lightColor: '#fbbf24',
     fogColor: '#171408',
+    transparentWalls: true,
+    outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/shanghai_bund.jpg",
+    exteriorLandmark: "fusion-solar-mars",
     portalPrevLabel: "RETURN TO 2046 CHAMBER",
     portalNextLabel: "STEP BACK TO 2037 — 2030",
-    orbLine: "2046 to 2038. Our present day. Take a good look at the world humanity finally built... before we trace the footsteps that led us here.",
+    orbLine: "2046 to 2038. Our present day. Look through the glass at the world humanity finally built... before we trace the real milestones that led us here.",
     exhibits: [
       {
         year: 2046,
-        title: "The MNÉMO Sanctuary",
-        tag: "Passionate Collective",
-        text: "This living museum beneath your feet. Built by thousands of archivists, engineers, and artists to remind every traveler that the future is never written in stone.",
-        image: "/images/era5-4.jpg"
+        title: "The ASTRO Sanctuary",
+        tag: "Open-Source Collective",
+        text: "This living archive beneath your feet. Built by an international coalition of archivists, engineers, and educators so no generation ever forgets how progress is made."
       },
       {
         year: 2044,
-        title: "First Footsteps on Mars",
-        tag: "Dedicated Team",
-        text: "An international civilian crew landed on Mars not to plant a flag, but to seed the first self-sustaining botanical greenhouse beyond Earth.",
-        image: "/images/era5-3.jpg"
+        title: "First Permanent Mars Research Habitat",
+        tag: "International Crew",
+        text: "Building on decades of robotic scouts and reusable heavy rockets, an international science crew established the first closed-loop botanical habitat on Mars."
       },
       {
         year: 2041,
-        title: "The Brilliant Blackout",
-        tag: "Happy Accident",
-        text: "A sudden power failure during a routine lab test revealed the first room-temperature superconductor. Since 2041, our power grids haven't wasted a single watt.",
-        image: "/images/era5-2.jpg"
+        title: "Commercial Nuclear Fusion Grid",
+        tag: "Clean Energy Milestone",
+        text: "After half a century of plasma containment breakthroughs, the first commercial fusion plants began feeding abundant, zero-carbon electricity directly into city grids."
       },
       {
         year: 2038,
-        title: "The Green Belt",
-        tag: "Dedicated Team",
-        text: "After twenty years of relentless planting, the transcontinental forest belt halted desert expansion and stabilized rainfall across three continents.",
-        image: "/images/era5-1.jpg"
+        title: "The Great Green Wall & Saharan Solar Grid",
+        tag: "Planetary Restoration",
+        text: "Spanning across North Africa and the Sahel, millions of hectares of restored agroforestry and utility-scale solar farms halted desertification and powered entire regions."
       }
     ]
   },
@@ -118,37 +123,36 @@ export const eras = [
     name: "The Era of Renewal",
     lightColor: '#f97316',
     fogColor: '#1a0c04',
+    transparentWalls: true,
+    outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kiara_1_dawn.jpg",
+    exteriorLandmark: "artemis-moon-outpost",
     portalPrevLabel: "STEP FORWARD TO 2046 — 2038",
     portalNextLabel: "STEP BACK TO 2029 — 2022",
-    orbLine: "2037 to 2030. Now we're stepping backward into the years of healing. This is when old walls came down, the planet began to breathe again, and people finally learned to speak as one.",
+    orbLine: "2037 to 2030. Now we're stepping backward into the years of renewal—when humanity returned to the Moon, cured once-untreatable injuries, and broke down language barriers.",
     exhibits: [
       {
         year: 2036,
-        title: "The Recorded Dream",
-        tag: "Eccentric Scientist",
-        text: "A lightweight neural headband that lets you watch your own dreams upon waking. Started out of pure curiosity, it became our most effective therapy for healing trauma.",
-        image: "/images/era4-4.jpg"
+        title: "Neural Brain-Computer Mobility Restoration",
+        tag: "Medical Breakthrough",
+        text: "Wireless neural interfaces decoded motor-cortex signals directly into robotic limbs and spinal bridges, allowing paralyzed patients to walk and feel touch again."
       },
       {
         year: 2033,
-        title: "Moon-South Base",
-        tag: "Dedicated Team",
-        text: "Twelve nations built the first permanent lunar outpost using 3D-printed regolith bricks—a peaceful observatory dedicated to watching over Earth.",
-        image: "/images/era4-3.jpg"
+        title: "Artemis Lunar South Pole Outpost",
+        tag: "Space Exploration",
+        text: "Using ice deposits discovered inside permanently shadowed craters, humanity built its first continuous lunar research station—a stepping stone for deep-space astronomy."
       },
       {
         year: 2032,
-        title: "The Universal Translator",
-        tag: "Passionate Collective",
-        text: "An open-source earpiece capable of translating every language and local dialect in real time, with no central server. Since 2032, no human being has been a stranger anywhere.",
-        image: "/images/era4-2.jpg"
+        title: "Real-Time Universal Speech Translation",
+        tag: "Open AI & Linguistics",
+        text: "Compact, offline neural translators preserved regional dialects while letting people across every continent converse naturally in their native tongues."
       },
       {
         year: 2030,
-        title: "The Stray Signal",
-        tag: "Happy Accident",
-        text: "While recalibrating retired weather antennas, engineers stumbled onto a frequency bouncing naturally off the ionosphere—delivering free high-speed internet to the remotest corners of Earth.",
-        image: "/images/era4-1.jpg"
+        title: "Global Renewable Energy Tipping Point",
+        tag: "Climate Action",
+        text: "Driven by plummeting solar and battery storage costs, clean renewables officially overtook fossil fuels as the world's primary source of electricity."
       }
     ]
   },
@@ -158,37 +162,36 @@ export const eras = [
     name: "The Era of the Turning Point",
     lightColor: '#06b6d4',
     fogColor: '#04151a',
+    transparentWalls: true,
+    outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cape_hill.jpg",
+    exteriorLandmark: "high-seas-webb-booster",
     portalPrevLabel: "STEP FORWARD TO 2037 — 2030",
     portalNextLabel: "STEP BACK TO 2021 — 2014",
-    orbLine: "2029 to 2022. Slow down right here. You're standing in your own decade. This was the crossroads—the moment you decided artificial intelligence would stop imitating people and start repairing the living world.",
+    orbLine: "2029 to 2022. Slow down right here. You're standing in your own decade—the crossroads where humanity protected the high seas, democratized education, and looked deeper into the cosmos than ever before.",
     exhibits: [
       {
         year: 2029,
-        title: "The Whale's Ear",
-        tag: "Eccentric Scientist",
-        text: "Using an experimental acoustic buoy, humanity decoded the syntax of whale songs—sparking the first global treaty granting legal personhood to the oceans.",
-        image: "/images/era3-4.jpg"
+        title: "Global High Seas Biodiversity Treaty",
+        tag: "Ocean Stewardship",
+        text: "Ratified to protect thirty percent of the world's oceans, the UN High Seas Treaty established vast marine sanctuaries and satellite-monitored fishing corridors."
       },
       {
-        year: 2028,
-        title: "Every Child's Tutor",
-        tag: "Passionate Collective",
-        text: "Loaded onto recycled solar tablets requiring no internet connection, this open learning companion gave every child on Earth a personal education at their own pace.",
-        image: "/images/era3-3.jpg"
+        year: 2026,
+        title: "Open-Source AI Tutors in Rural Classrooms",
+        tag: "Education for All",
+        text: "Lightweight, offline-capable educational AI models deployed onto low-cost solar devices gave students in underserved regions personalized tutoring in math, coding, and science."
       },
       {
-        year: 2027,
-        title: "The Pedal Pump",
-        tag: "Lépine Inventor",
-        text: "Ten minutes of pedaling irrigates an entire hectare using this open-hardware mechanical turbine. Food independence, powered by a simple bicycle wheel.",
-        image: "/images/era3-2.jpg"
+        year: 2024,
+        title: "First Reusable Super-Heavy Booster Catch",
+        tag: "Aerospace Engineering",
+        text: "For the first time in history, a twenty-story orbital rocket booster returned from the edge of space and was caught mid-air by its launch tower—slashing the cost of reaching orbit."
       },
       {
-        year: 2025,
-        title: "The Great Cleanup",
-        tag: "Dedicated Team",
-        text: "A fleet of autonomous marine drones began filtering microplastics from all five ocean gyres day and night, turning harvested waste into artificial coral reefs.",
-        image: "/images/era3-1.jpg"
+        year: 2022,
+        title: "James Webb Space Telescope First Deep Field",
+        tag: "Astrophysics",
+        text: "Unfolding a gold-plated mirror 1.5 million kilometers from Earth, the James Webb Space Telescope captured infrared light from the earliest galaxies formed after the Big Bang."
       }
     ]
   },
@@ -198,37 +201,36 @@ export const eras = [
     name: "The Era of Awakening",
     lightColor: '#eab308',
     fogColor: '#171204',
+    transparentWalls: true,
+    outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/meadow.jpg",
+    exteriorLandmark: "challenge-one-biosphere",
     portalPrevLabel: "STEP FORWARD TO 2029 — 2022",
     portalNextLabel: "STEP BACK TO 2013 — 2006",
-    orbLine: "2021 to 2014. Back then, the planet was sounding its first alarms and the world felt fragile. Yet right in the middle of the storm, ordinary citizens stepped up and started inventing solutions.",
+    orbLine: "2021 to 2014. Back then, the planet was sounding urgent alarms. Yet in laboratories, launchpads, and climate summits, scientists and citizens forged the tools that saved millions of lives.",
     exhibits: [
       {
         year: 2021,
-        title: "The Failed Glue",
-        tag: "Happy Accident",
-        text: "Too weak to bond steel, an industrial adhesive turned out to fuse fractured bones within hours on contact with blood. Heavy plaster casts vanished from hospitals.",
-        image: "/images/era2-4.jpg"
+        title: "Challenge One Satellite & Mars Perseverance",
+        tag: "Space Innovation",
+        text: "While NASA's Perseverance rover deployed the first helicopter on Mars, Tunisian engineers launched Challenge One—Tunisia's first domestically built satellite, proving space belongs to every nation."
       },
       {
-        year: 2019,
-        title: "The Thousand-Garden Telescope",
-        tag: "Passionate Collective",
-        text: "Thousands of amateur astronomers linked their backyard telescopes through open software to form one giant virtual mirror—discovering three habitable exoplanets.",
-        image: "/images/era2-3.jpg"
+        year: 2020,
+        title: "mRNA Vaccine Breakthrough",
+        tag: "Biotechnology",
+        text: "Decades of messenger-RNA research culminated in programmable vaccines developed in record time, halting a global pandemic and opening new treatments for cancer and rare diseases."
       },
       {
-        year: 2017,
-        title: "The Desk Plant",
-        tag: "Eccentric Scientist",
-        text: "By tuning the photosynthesis of an ordinary fern, a researcher created the first living household power generator. Our green skyscrapers of 2046 owe everything to her.",
-        image: "/images/era2-2.jpg"
+        year: 2016,
+        title: "AlphaGo & The Deep Learning Revolution",
+        tag: "Artificial Intelligence",
+        text: "When a neural network mastered the ancient game of Go through self-play and intuition, it ignited the modern AI era that soon accelerated protein folding and drug discovery."
       },
       {
         year: 2015,
-        title: "The Talking Bandage",
-        tag: "Lépine Inventor",
-        text: "Woven with natural plant pigments, this bandage turns bright red at the earliest trace of infection beneath the skin—a quiet lifesaver in regions without clinics.",
-        image: "/images/era2-1.jpg"
+        title: "The Paris Climate Agreement",
+        tag: "Global Diplomacy",
+        text: "In a historic moment of global consensus, 196 nations signed the Paris Agreement, committing to limit global warming and accelerate the clean-energy transition."
       }
     ]
   },
@@ -238,37 +240,36 @@ export const eras = [
     name: "The Era of the Spark",
     lightColor: '#3b82f6',
     fogColor: '#050b1a',
+    transparentWalls: true,
+    outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/rogland_clear_night.jpg",
+    exteriorLandmark: "quantum-constellation",
     portalPrevLabel: "STEP FORWARD TO 2021 — 2014",
     portalNextLabel: "RETURN PORTAL — DECEMBER 3, 2026",
-    orbLine: "2013 to 2006. You've reached the beginning. Right here, in cramped garages and neighborhood workshops, stubborn dreamers connected the world and struck the very first spark.",
+    orbLine: "2013 to 2006. You've reached the beginning. Under this starry sky, physicists decoded the building blocks of matter and life while open digital networks put the world's knowledge in every pocket.",
     exhibits: [
       {
-        year: 2013,
-        title: "The Healing Mold",
-        tag: "Happy Accident",
-        text: "A Petri dish forgotten near a warm radiator revealed a strain capable of wiping out drug-resistant bacteria. A simple lab oversight became medicine's strongest shield.",
-        image: "/images/era1-4.jpg"
+        year: 2012,
+        title: "CRISPR-Cas9 Gene Editing & Higgs Boson",
+        tag: "Fundamental Science",
+        text: "In the same landmark year, CERN confirmed the Higgs boson particle while biochemists unveiled CRISPR-Cas9—a precise molecular scissor capable of curing genetic diseases."
       },
       {
         year: 2011,
-        title: "The Pocket Heart",
-        tag: "Eccentric Scientist",
-        text: "Inside a converted garage lab, a biologist coaxed the first 3D-printed heart tissue to beat. That tiny pulse opened the door to regenerative organ medicine.",
-        image: "/images/era1-3.jpg"
-      },
-      {
-        year: 2010,
-        title: "The Open Map",
-        tag: "Passionate Collective",
-        text: "Millions of volunteers mapped every footpath, well, and clinic on Earth onto a free network. When disasters struck, rescue teams finally knew exactly where to go.",
-        image: "/images/era1-2.jpg"
+        title: "Open Civic Tech & Citizen Digital Movements",
+        tag: "Collective Voice",
+        text: "Across Tunisia and around the globe, ordinary citizens used open-source mapping, live citizen journalism, and connected networks to demand transparency and shape their own future."
       },
       {
         year: 2008,
-        title: "The Purifying Flask",
-        tag: "Lépine Inventor",
-        text: "Built in a backyard workshop, this flask turns muddy stagnant water into safe drinking water in thirty seconds without electricity—saving millions of lives.",
-        image: "/images/era1-1.jpg"
+        title: "Open Cryptography & Decentralized Networks",
+        tag: "Digital Architecture",
+        text: "A nine-page cryptographic whitepaper demonstrated how peer-to-peer networks could verify trust mathematically without a central authority, inspiring decentralized web protocols."
+      },
+      {
+        year: 2007,
+        title: "The First Smartphone & Mobile Internet",
+        tag: "Connected Humanity",
+        text: "Combining a multi-touch screen, pocket computer, and constant internet access, the modern smartphone connected billions of people to open knowledge, maps, and each other."
       }
     ]
   }

@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME, INITIAL_PROMPT } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
@@ -12,6 +12,10 @@ import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
 import { FONT, loadFonts, drawBox, drawCheck, drawBrackets } from './typeface.js';
 import { playAwakening } from './awakening.js';
+import { loadAstro, AstroGuide } from './astro.js';
+import { glazeWalls, makeOutside } from './outside.js';
+import { makeLandmarks } from './landmarks.js';
+import { createCasseConsole } from './casseSite.js';
 
 // Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
 // Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
@@ -52,6 +56,7 @@ const HALL = {
   strip: [
     [7, 121], // the twin escalators: bodies, steps, landing plates, side wall, light studs
     [164, 164], // the standing human figure on the escalator
+    [166, 166], // a ceiling point light (only present if lights are exported)
   ],
 };
 // Rooms are rotated so model +X runs along world +Z: a yaw in hall
@@ -211,7 +216,7 @@ class EraScreen {
     // standby
     g.globalAlpha = 1 - Math.min(stage * 2, 1);
     g.font = `700 40px ${FONT.mono}`;
-    g.fillText('MNÉMO SANCTUARY // STANDBY', 200, 420);
+    g.fillText('ASTRO SANCTUARY // STANDBY', 200, 420);
 
     const head = THREE.MathUtils.clamp(stage, 0, 1);
     g.globalAlpha = head;
@@ -366,36 +371,19 @@ function paintEarth2046() {
   // right-hand text
   g.fillStyle = '#a8dcff';
   g.font = `700 36px ${FONT.mono}`;
-  g.fillText('MNÉMO SANCTUARY // ORBITAL FEED', 1160, 170);
+  g.fillText('ASTRO SANCTUARY // ORBITAL FEED', 1160, 170);
   g.fillStyle = '#f2efe8';
   g.font = `112px ${FONT.display}`;
   g.fillText('EARTH', 1160, 300);
   g.font = `64px ${FONT.display}`;
   g.fillText('YEAR 2046', 1160, 392);
-  g.font = `300 36px ${FONT.ui}`;
-  g.fillStyle = 'rgba(242,239,232,0.75)';
-  EARTH_SCREEN.subtitle.split('•').map((s) => s.trim()).forEach((l, i) => g.fillText(l, 1160, 490 + i * 52));
   return c;
 }
 
 class EarthScreen {
   constructor() {
     Object.assign(this, makeScreenCanvas());
-    this.earth = paintEarth2046();
-    // If the panorama from scenario.js exists (public/images/...), use it.
-    if (EARTH_SCREEN.image) {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 2048; c.height = 800;
-        const g = c.getContext('2d');
-        const s = Math.max(2048 / img.width, 800 / img.height); // cover
-        g.drawImage(img, (2048 - img.width * s) / 2, (800 - img.height * s) / 2, img.width * s, img.height * s);
-        this.earth = c;
-        this.refresh();
-      };
-      img.src = EARTH_SCREEN.image;
-    }
+    this.earth = paintEarth2046(); // static base: stars, planet, title
     this.reveal = 1;
     this.glitch = 1; // 1 heavy … 0 none
     this.blur = 4; // px, until borne 4
@@ -425,6 +413,7 @@ class EarthScreen {
     } else {
       g.drawImage(earth, 0, 0);
     }
+    this.drawTelemetry(g, t); // live layer (blurred along with the image until stabilised)
     g.filter = 'none';
     if (this.glitch > 0.01) {
       for (let i = 0; i < 6 * this.glitch; i++) {
@@ -444,12 +433,108 @@ class EarthScreen {
     this.texture.needsUpdate = true;
   }
 
+  /** Animated overlay: grid + scan sweep, orbital telemetry rings with satellites, live readouts. */
+  drawTelemetry(g, t) {
+    const cx = 640, cy = 400, R = 300;
+    const cyan = (a) => `rgba(56,189,248,${a})`;
+    g.save();
+
+    // grid + scan sweep
+    g.strokeStyle = cyan(0.07);
+    g.lineWidth = 1;
+    g.beginPath();
+    for (let x = 0; x <= 2048; x += 64) { g.moveTo(x, 0); g.lineTo(x, 700); }
+    for (let y = 0; y <= 700; y += 64) { g.moveTo(0, y); g.lineTo(2048, y); }
+    g.stroke();
+    const sx = ((t * 260) % 2400) - 200;
+    const sweep = g.createLinearGradient(sx - 120, 0, sx + 120, 0);
+    sweep.addColorStop(0, cyan(0));
+    sweep.addColorStop(0.5, cyan(0.12));
+    sweep.addColorStop(1, cyan(0));
+    g.fillStyle = sweep;
+    g.fillRect(sx - 120, 0, 240, 700);
+
+    // tracking arcs + degree ticks around the planet
+    g.strokeStyle = cyan(0.75);
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, R + 30, t * 0.5, t * 0.5 + 0.9); g.stroke();
+    g.beginPath(); g.arc(cx, cy, R + 30, t * 0.5 + Math.PI, t * 0.5 + Math.PI + 0.45); g.stroke();
+    g.strokeStyle = cyan(0.35);
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) {
+      const r0 = R + 44, r1 = R + (a % (Math.PI / 2) < 0.01 ? 62 : 52);
+      g.moveTo(cx + Math.cos(a - t * 0.08) * r0, cy + Math.sin(a - t * 0.08) * r0);
+      g.lineTo(cx + Math.cos(a - t * 0.08) * r1, cy + Math.sin(a - t * 0.08) * r1);
+    }
+    g.stroke();
+
+    // orbital telemetry rings with satellites (dimmed behind the planet)
+    const rings = [
+      { rx: R * 1.3, ry: R * 0.34, tilt: -0.3, speed: 0.35, sats: 3 },
+      { rx: R * 1.5, ry: R * 0.52, tilt: 0.42, speed: -0.22, sats: 2 },
+      { rx: R * 0.46, ry: R * 1.2, tilt: 0.18, speed: 0.5, sats: 1 },
+    ];
+    for (const ring of rings) {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(ring.tilt);
+      g.strokeStyle = cyan(0.4);
+      g.lineWidth = 2;
+      g.setLineDash([12, 14]);
+      g.lineDashOffset = -t * 40 * ring.speed;
+      g.beginPath(); g.ellipse(0, 0, ring.rx, ring.ry, 0, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      for (let k = 0; k < ring.sats; k++) {
+        const a = t * ring.speed + (k / ring.sats) * Math.PI * 2;
+        const x = Math.cos(a) * ring.rx, y = Math.sin(a) * ring.ry;
+        const behind = Math.sin(a) < 0 && Math.hypot(x, y) < R * 1.02;
+        g.globalAlpha = behind ? 0.18 : 1;
+        g.shadowColor = '#38bdf8';
+        g.shadowBlur = 18;
+        g.fillStyle = '#e0f2fe';
+        g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+      }
+      g.restore();
+    }
+    g.globalAlpha = 1;
+
+    // status readouts (right column)
+    const x0 = 1160, x1 = 1880;
+    g.font = `300 28px ${FONT.ui}`;
+    g.fillStyle = 'rgba(229,231,235,0.8)';
+    g.fillText(EARTH_SCREEN.subtitle.split('•').map((s) => s.trim()).join('  //  '), x0, 448, x1 - x0);
+    const rows = [
+      ['BIOSPHERE INDEX', (0.972 + Math.sin(t * 0.7) * 0.004).toFixed(3), 0.97],
+      ['FUSION GRID OUTPUT', `${(412.6 + Math.sin(t * 1.3) * 1.8).toFixed(1)} TW`, 0.82 + Math.sin(t * 1.3) * 0.02],
+      ['ATMOSPHERIC CO2', `${(318.4 + Math.sin(t * 0.4) * 0.6).toFixed(1)} PPM`, 0.42],
+      ['COLLECTIVE MEMORY', 'ACTIVE', 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2))],
+    ];
+    rows.forEach(([label, value, k], i) => {
+      const y = 505 + i * 48;
+      g.font = `700 24px ${FONT.mono}`;
+      g.fillStyle = 'rgba(148,163,184,0.95)';
+      g.textAlign = 'left';
+      g.fillText(label, x0, y);
+      g.fillStyle = '#7dd3fc';
+      g.textAlign = 'right';
+      g.fillText(value, x1, y);
+      g.textAlign = 'left';
+      g.fillStyle = 'rgba(148,163,184,0.18)';
+      g.fillRect(x0, y + 10, x1 - x0, 4);
+      g.fillStyle = cyan(0.85);
+      g.fillRect(x0, y + 10, (x1 - x0) * Math.max(0, Math.min(1, k)), 4);
+    });
+    g.restore();
+  }
+
   boot() {}
   shutdown() {}
   refresh() { this.draw(this._t ?? 0); }
   update(t) {
     this._t = t;
-    const fps = this.glitch > 0.01 ? 12 : 2;
+    const fps = 15; // live telemetry (only drawn while Room 0 is shown)
     const f = Math.floor(t * fps);
     if (f !== this._last) { this._last = f; this.draw(t); }
   }
@@ -505,7 +590,7 @@ function makeNeons(color) {
 const rooms = [];
 const EXHIBIT_ORDER = [2, 3, 0, 1]; // first two by the escalators, last two by the screen
 
-function buildRooms(template) {
+function buildRooms(template, astroModel = null) {
   template.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(template);
   roomSpacing = box.max.x - box.min.x + 0.3;
@@ -572,7 +657,8 @@ function buildRooms(template) {
 
     // MNÉMO
     if (data.kind === 'stabilization') {
-      room.mnemo = new MnemoFigure(0xa8dcff);
+      // ASTRO (public/models/astro.glb); procedural hologram if the model is missing
+      room.mnemo = astroModel ? new AstroGuide(astroModel) : new MnemoFigure(0xa8dcff);
       room.mnemo.root.position.copy(HALL.mnemo);
       room.mnemo.root.rotation.y = Math.PI / 2; // face +X (the visitor coming from the vestibule)
       hall.add(room.mnemo.root);
@@ -582,6 +668,19 @@ function buildRooms(template) {
       room.mnemo.base.copy(HALL.orb);
       room.mnemo.root.position.copy(HALL.orb);
       hall.add(room.mnemo.root);
+    }
+
+    // Smart-glass walls + the era's world outside (they still block you), for
+    // halls with `transparentWalls` in scenario.js — rooms 1–5. The
+    // Stabilization Chamber (room 0) stays a closed, opaque room.
+    if (data.transparentWalls) {
+      glazeWalls(hall, data.light);
+      room.outside = makeOutside(data.outside);
+      room.outside.mesh.position.set(2, 1.65, 0); // centred on the corridor, horizon at eye level
+      hall.add(room.outside.mesh);
+      // era landmarks 16–26 m outside the glass, illustrating this hall's exhibits
+      room.landmarks = makeLandmarks(data.landmark);
+      if (room.landmarks) hall.add(room.landmarks.group);
     }
 
     // Atmosphere
@@ -604,7 +703,7 @@ const ui = {
   prompt: $('prompt'), crosshair: $('crosshair'), toast: $('toast'), roomTitle: $('room-title'),
   card: $('card'), tour: $('tour'), tourList: $('tour-list'), mouseHint: $('mouse-hint'),
   flash: $('flash'), fade: $('fade'), interference: $('interference'),
-  prologue: $('prologue'), termForm: $('term-form'), termInput: $('term-input'), termScript: $('term-script'),
+  prologue: $('prologue'), termForm: $('term-form'), termQuery: $('term-query'), termSend: document.querySelector('.term-send'), transmit: $('transmit'), termScript: $('term-script'),
   enter: $('enter'), loadStatus: $('load-status'),
   finale: $('finale'), finaleWarp: $('finale-warp'), finaleLines: $('finale-lines'), finaleCta: $('finale-cta'),
   timeline: $('timeline'), timelineList: $('timeline-list'),
@@ -682,18 +781,18 @@ function applyFx() {
   canvas.style.filter = `blur(${fx.blur.toFixed(2)}px) saturate(${fx.sat.toFixed(3)}) contrast(${fx.con.toFixed(3)}) brightness(${fx.bright.toFixed(3)})`;
   ui.interference.style.opacity = fx.noise.toFixed(3);
 }
-// The memory blur only exists in the Stabilization Chamber: it starts at
-// blur(6px) saturate(.25) contrast(1.2) and each activated terminal clears a
-// quarter of it, so the 4th terminal leaves a perfectly sharp image. The era
-// halls are always clear; the sync gauge there just tracks progress.
+// Vision starts at blur(6px) saturate(.25) contrast(1.2). Each of Room 0's
+// 4 terminals clears 25% of the blur (and the interference), so the chamber is
+// sharp once it's unlocked. Colour comes back with the Temporal Sync: each
+// completed era hall adds 20% (saturation .25 → 1, contrast 1.2 → 1).
 function updateFx(duration = 1.8) {
   const chamber = rooms[0];
   const k = chamber ? chamber.viewed / chamber.exhibits.length : 0; // 0 … 1
   const s = state.sync;
   gsap.to(fx, {
     blur: 6 * (1 - k),
-    sat: 0.25 + 0.75 * k,
-    con: 1.2 - 0.2 * k,
+    sat: 0.25 + 0.75 * s,
+    con: 1.2 - 0.2 * s,
     noise: 0.55 * (1 - k),
     duration: REDUCED_MOTION ? 0.4 : duration,
     ease: 'power2.inOut',
@@ -772,14 +871,13 @@ function completeRoom(room) {
     gsap.to(room.display, { glitch: 0, blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
   } else {
     state.sync = Math.min(1, state.sync + 0.2);
-    updateFx();
+    updateFx(2.5); // colour returns
   }
   room.doors.next.unlock();
   room.display.refresh();
   updateChronoCount();
 
   if (isCurrent) {
-    audio.unlock();
     roomFlash(next ? next.light : RETURN_PORTAL_COLOR);
     const pct = Math.round(state.sync * 100);
     setTimeout(() => {
@@ -805,7 +903,7 @@ function openCard(room, ex) {
   c.querySelector('.card-tag').textContent = d.tag ?? '';
   c.querySelector('.card-title').textContent = d.title;
   c.querySelector('.card-text').textContent = d.text;
-  c.querySelector('.card-extra').textContent = d.borne === 1 ? `Query intercepted: “${state.prompt}”` : '';
+  c.querySelector('.card-extra').textContent = ''; // terminal 1's text already quotes the logged query
   const img = c.querySelector('.card-img');
   img.hidden = true;
   img.onload = () => { img.hidden = false; };
@@ -815,6 +913,20 @@ function openCard(room, ex) {
   c.classList.add('open');
   gsap.fromTo(c, { opacity: 0, scale: 0.94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: REDUCED_MOTION ? 0.15 : 0.45, ease: 'back.out(1.6)' });
   gsap.fromTo(c.querySelectorAll('.card-year, .card-tag, .card-title, .card-text, .card-extra'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.07, delay: 0.12, duration: 0.35 });
+
+  // Terminal 2 (hasCasseSiteTrigger): activated by running the firewall purge, not by reading
+  const action = c.querySelector('.card-action');
+  action.hidden = !d.hasCasseSiteTrigger;
+  if (d.hasCasseSiteTrigger) {
+    action.querySelector('span').textContent = ex.visited ? 'Run the firewall purge again' : 'Initiate firewall purge (Casse-Site)';
+    action.onclick = (e) => {
+      e.stopPropagation();
+      purgeTarget = { room, ex };
+      closeCard();
+      casse.open('terminal', room.data.id);
+    };
+    return;
+  }
   consult(room, ex);
 }
 
@@ -829,12 +941,44 @@ $('credits-note').textContent = CREDITS_NOTE;
 document.querySelector('#subtitles .sub-who').textContent = GUIDE_NAME.toUpperCase();
 
 player.onInteract = () => {
-  if (!state.started || state.finale || state.tourOpen) return;
+  if (!state.started || state.finale || state.tourOpen || casse.isOpen) return;
   if (state.cardOpen) { closeCard(); return; }
   if (state.focused) openCard(rooms[state.room], state.focused);
 };
 
 player.onLockChange = () => updateMouseHint();
+
+// ---------------------------------------------------------------------------
+// Quantum Firewall Diagnostic Console (the Casse-Site game, src/casseSite.js)
+// Opened from Terminal 2's plaque or the HUD button (jury fast-track).
+// ---------------------------------------------------------------------------
+let purgeTarget = null; // { room, ex } when launched from Terminal 2
+const casse = createCasseConsole({
+  reducedMotion: REDUCED_MOTION,
+  onOpen: () => {
+    closeCard();
+    closeTour();
+    player.enabled = false;
+    narrator.stop();
+    updateMouseHint();
+  },
+  onClose: ({ from, completed }) => {
+    player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
+    if (state.started && !state.finale) player.lock(); // fine after a click; otherwise the "click to steer" hint
+    updateMouseHint();
+
+    // Terminal 2 counts when the purge was launched from it (closed or completed),
+    // or when the game was actually completed from the HUD.
+    const chamber = rooms[0];
+    const terminal = purgeTarget?.ex ?? chamber.exhibits.find((e) => e.data.hasCasseSiteTrigger);
+    purgeTarget = null;
+    if (!terminal || terminal.visited || !(from === 'terminal' || completed)) return;
+    const unlocks = chamber.viewed === chamber.exhibits.length - 1;
+    consult(chamber, terminal); // +25% clarity in Room 0; unlocks the portal if it was the last one
+    narrator.say(unlocks ? [CUES.firewallCleared, CUES.room0Unlocked] : [CUES.firewallCleared], chamber.mnemo);
+  },
+});
+$('btn-casse').addEventListener('click', () => casse.open('hud', rooms[state.room]?.data.id));
 function updateMouseHint() {
   const show = state.started && !player.touch && !player.locked && !state.cardOpen && !state.tourOpen && !state.finale;
   ui.mouseHint.classList.toggle('on', show);
@@ -931,7 +1075,7 @@ ui.soundBtn.addEventListener('click', toggleSound);
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
-  if (!state.started || state.awakening) return;
+  if (!state.started || state.awakening || casse.isOpen) return;
   if (e.code === 'KeyV') { state.tourOpen ? closeTour() : openTour(); }
   else if (e.code === 'KeyM') toggleSound();
   else if (e.code === 'Escape') {
@@ -990,7 +1134,10 @@ function enterRoom(i, arrival) {
   player.teleport(hallToWorld(i, local, tmpWorld), yawToWorld(yaw));
 
   updateChrono(r);
-  // MNÉMO's next lines: the next hall's welcome, or the finale from hall 5
+  // outside photos: this hall's, and the next one's ahead of time
+  r.outside?.load();
+  rooms[i + 1]?.outside?.load();
+  // the guide's next lines: the next hall's welcome, or the finale from hall 5
   narrator.prefetch(ROOMS[i + 1]?.mnemo ?? FINALE_LINES);
   if (state.started) {
     if (!state.awakening) showRoomTitle(r);
@@ -1061,8 +1208,23 @@ player.constrain = (pos) => {
 // ---------------------------------------------------------------------------
 // Prologue
 // ---------------------------------------------------------------------------
-ui.termInput.focus();
-ui.prologue.addEventListener('click', () => { if (!ui.termForm.hidden) ui.termInput.focus(); });
+// The 2026 terminal types the canonical question by itself, then waits for
+// [ TRANSMIT QUERY ] (click or Enter) — that gesture also unlocks audio.
+let queryReady = false;
+(async () => {
+  await new Promise((r) => setTimeout(r, REDUCED_MOTION ? 100 : 900));
+  await typeLine(ui.termQuery, INITIAL_PROMPT, 26);
+  queryReady = true;
+  ui.termSend.hidden = false;
+  gsap.fromTo(ui.termSend, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5 });
+  ui.transmit.focus();
+})();
+addEventListener('keydown', (e) => {
+  if (e.code === 'Enter' && queryReady && !ui.termSend.hidden && document.activeElement !== ui.transmit) {
+    e.preventDefault();
+    ui.termForm.requestSubmit();
+  }
+});
 
 function typeLine(el, text, cps = 38) {
   return new Promise((resolve) => {
@@ -1081,15 +1243,15 @@ function typeLine(el, text, cps = 38) {
 
 ui.termForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  state.prompt = ui.termInput.value.trim() || '…';
+  if (!queryReady || state.prompt) return;
+  state.prompt = INITIAL_PROMPT;
   audio.init(); // user gesture: we may now play sound
-  narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint]); // MNÉMO's voice, ready for the spawn
-  ui.termForm.hidden = true;
+  narrator.voice.attachAnalyser(audio.ctx); // ASTRO's glow follows his voice
+  narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint, CUES.firewallCleared]); // Astro's voice, ready for the spawn
+  // the question stays on screen; the send row and the cursor go away
+  ui.termSend.hidden = true;
+  ui.termForm.querySelector('.term-cursor').hidden = true;
   rooms[0]?.exhibits[0]?.setPrompt?.(state.prompt);
-  const echo = document.createElement('p');
-  echo.textContent = `> ${state.prompt}`;
-  echo.style.color = 'rgba(183,247,200,0.55)';
-  ui.termScript.append(echo);
   for (const [k, line] of PROLOGUE_SCRIPT.entries()) {
     await new Promise((r) => setTimeout(r, 350));
     const p = document.createElement('p');
@@ -1161,6 +1323,39 @@ async function spawnInMuseum() {
 // ---------------------------------------------------------------------------
 // Finale: return warp to 3 December 2026
 // ---------------------------------------------------------------------------
+// ASTRO moves out of the museum into a dark stage for the farewell. The
+// museum is never shown again ("Journey again" reloads), so we reparent him.
+let finaleView = null;
+function showGuideInFinale() {
+  const guide = rooms[0]?.mnemo;
+  if (!(guide instanceof AstroGuide)) return;
+  const stage = new THREE.Scene();
+  stage.background = new THREE.Color(0x05070c);
+  stage.fog = new THREE.FogExp2(0x05070c, 0.12);
+  stage.add(new THREE.HemisphereLight(0x9fd8ff, 0x05070c, 0.6));
+  const floorGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.4, 64),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.08, depthWrite: false, toneMapped: false }),
+  );
+  floorGlow.rotation.x = -Math.PI / 2;
+  floorGlow.position.y = 0.005;
+  stage.add(floorGlow);
+  guide.root.removeFromParent();
+  guide.root.position.set(0, 0, 0);
+  guide.root.rotation.set(0, 0, 0);
+  stage.add(guide.root);
+  const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.05, 50);
+  // frame him in the left third on wide screens, centred behind the text on narrow ones
+  const wide = innerWidth / innerHeight > 1.2;
+  cam.position.set(wide ? 1.15 : 0, 1.35, 4.2);
+  cam.lookAt(wide ? 1.15 : 0, 1.05, 0);
+  addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
+  canvas.style.filter = 'none';
+  ui.interference.style.opacity = '0';
+  ui.finale.classList.add('with-guide');
+  finaleView = { scene: stage, camera: cam, guide };
+}
+
 async function startFinale() {
   state.finale = true;
   state.transitioning = true;
@@ -1182,6 +1377,7 @@ async function startFinale() {
     ui.finaleWarp.textContent = s;
     await new Promise((r) => setTimeout(r, s.length > 4 ? 1400 : 260));
   }
+  showGuideInFinale();
   await gsap.to(ui.finaleWarp, { opacity: 0, duration: 1.2 });
 
   ui.finaleLines.innerHTML = '';
@@ -1224,6 +1420,15 @@ const toEx = new THREE.Vector3();
 let lastTime = performance.now();
 let elapsed = 0;
 
+/** Voice loudness 0..1 for the guide's glow (analyser, or a talk-driven pulse for the fallback voice). */
+function guideVoiceLevel(time) {
+  const v = narrator.voice;
+  const live = v.level();
+  if (live > 0) return live;
+  if (v.fallbackSpeaking) return 0.35 + 0.35 * Math.abs(Math.sin(time * 11)) * Math.abs(Math.sin(time * 3.7));
+  return 0;
+}
+
 function tick(timestamp = performance.now()) {
   if (state.inIntro) { lastTime = timestamp; return; } // the intro has the GPU
   const dt = Math.min(Math.max((timestamp - lastTime) / 1000, 0), 0.1);
@@ -1231,6 +1436,14 @@ function tick(timestamp = performance.now()) {
   elapsed += dt;
   const time = elapsed;
   const r = rooms[state.room];
+
+  // Finale: ASTRO alone in the dark, speaking the farewell
+  if (finaleView) {
+    finaleView.guide.voiceLevel = guideVoiceLevel(time);
+    finaleView.guide.update(time, dt, finaleView.camera.position);
+    renderer.render(finaleView.scene, finaleView.camera);
+    return;
+  }
 
   if (!state.started) {
     // attract mode behind the prologue: slow look around the vestibule
@@ -1253,11 +1466,14 @@ function tick(timestamp = performance.now()) {
   if (state.started && tmpLocal.x < 5.5) r.display.boot();
   r.display.update(time);
 
-  // MNÉMO
+  // Guide (ASTRO in Room 0, orb in the era halls): glow follows the voice
+  r.mnemo.voiceLevel = guideVoiceLevel(time);
   r.mnemo.update(time, dt, camera.position);
 
   // Atmosphere
   updateDust(r.dust, dt, time);
+  r.outside?.update(time, dt);
+  r.landmarks?.update(time, dt);
 
   // Exhibits / terminals: reveal on approach, focus the one you look at
   camera.getWorldDirection(camFwd);
@@ -1299,9 +1515,9 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------------
 (async function boot() {
   // model + web fonts in parallel (canvases must be painted with the real fonts)
-  const [template] = await Promise.all([loadHallTemplate(), loadFonts()]);
+  const [template, , astroModel] = await Promise.all([loadHallTemplate(), loadFonts(), loadAstro()]);
   logMeshNames(template);
-  buildRooms(template);
+  buildRooms(template, astroModel);
   if (state.prompt) rooms[0].exhibits[0].setPrompt(state.prompt);
 
   // Compile every hall's materials up front so walking into a new one doesn't stutter.

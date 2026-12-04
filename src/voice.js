@@ -90,6 +90,42 @@ export class MnemoVoice {
     });
   }
 
+  /**
+   * Route the voice <audio> element through an AnalyserNode so the guide's
+   * hologram can glow with the voice. Call once, after the AudioContext exists
+   * (user gesture). Same-origin audio (/api/tts), so no CORS issue.
+   */
+  attachAnalyser(ctx) {
+    if (this.analyser || !ctx) return;
+    try {
+      const source = ctx.createMediaElementSource(this.el);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.4;
+      source.connect(analyser);
+      analyser.connect(ctx.destination); // still audible
+      this.analyser = analyser;
+      this._buf = new Float32Array(analyser.fftSize);
+    } catch (err) {
+      console.warn('[voice] analyser unavailable:', err?.message ?? err);
+    }
+  }
+
+  /** Current loudness 0..1 of the streamed voice (0 when silent / fallback). */
+  level() {
+    if (!this.analyser || this.el.paused || this.el.ended) return 0;
+    this.analyser.getFloatTimeDomainData(this._buf);
+    let sum = 0;
+    for (let i = 0; i < this._buf.length; i++) sum += this._buf[i] * this._buf[i];
+    const rms = Math.sqrt(sum / this._buf.length);
+    return Math.min(1, rms * 5);
+  }
+
+  /** True while the browser speech-synthesis fallback is talking (no analyser data). */
+  get fallbackSpeaking() {
+    return 'speechSynthesis' in window && speechSynthesis.speaking && this.el.paused;
+  }
+
   stop() {
     this._cancel?.();
     if (!this.el.paused) this.el.pause();

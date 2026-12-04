@@ -459,6 +459,80 @@ body.touch #mouse-hint { display: none; }
 .card-extra:empty { display: none; }
 .card-close { margin-top: var(--s-5); font-size: 11px; color: var(--text-muted); }
 
+/* plaque action (Terminal 2: launch the firewall purge) */
+.card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  height: 44px;
+  padding: 0 var(--s-5);
+  border: 1px solid #38bdf8;
+  border-radius: var(--radius);
+  background: rgba(56, 189, 248, 0.12);
+  font: 700 13px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e0f2fe;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.28);
+  animation: action-glow 2.2s ease-in-out infinite;
+  transition: background 0.15s, color 0.15s;
+}
+.card-action:hover { background: #38bdf8; color: var(--surface-0); }
+.card-action[hidden] { display: none; }
+@keyframes action-glow { 50% { box-shadow: 0 0 34px rgba(56, 189, 248, 0.5); } }
+
+/* HUD fast-track to the Casse-Site console */
+.chip--alert { border-color: rgba(56, 189, 248, 0.6); color: #bae6fd; box-shadow: 0 0 16px rgba(56, 189, 248, 0.22); }
+.chip--alert:hover:not(:disabled) { border-color: #38bdf8; color: #e0f2fe; }
+.chip--primary { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
+.chip--primary:hover:not(:disabled) { background: #38bdf8; color: var(--surface-0); }
+
+/* ======================= Quantum Firewall Diagnostic Console ======================= */
+#casse-site-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 12, 24, 0.88);
+  backdrop-filter: blur(14px);
+}
+.casse-window {
+  display: flex;
+  flex-direction: column;
+  width: 92vw;
+  height: 84vh;
+  border: 1px solid #38bdf8;
+  border-radius: var(--radius);
+  background: rgba(5, 10, 20, 0.92);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 0 48px rgba(56, 189, 248, 0.25), inset 0 0 60px rgba(56, 189, 248, 0.06);
+  overflow: hidden;
+}
+.casse-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.1), rgba(56, 189, 248, 0.02));
+}
+.casse-badge { display: flex; align-items: center; gap: var(--s-3); min-width: 0; font: 700 12px/1.3 var(--font-mono); letter-spacing: 0.12em; color: #bae6fd; }
+.casse-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #f87171; box-shadow: 0 0 10px #f87171; animation: blink 1.2s steps(1) infinite; }
+.casse-state { padding: 2px var(--s-2); border: 1px solid rgba(248, 113, 113, 0.6); color: var(--ink-danger); white-space: nowrap; }
+.casse-state.is-done { border-color: rgba(74, 222, 128, 0.6); color: var(--ink-success); }
+.casse-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.casse-controls a.chip { text-decoration: none; }
+.casse-frame { position: relative; flex: 1; background: #000; }
+.casse-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 760px) {
+  .casse-window { width: 100vw; height: 100vh; border: 0; }
+  .casse-badge #casse-title { display: none; }
+}
+
 /* ======================= Guided tour drawer ======================= */
 #tour {
   position: fixed;
@@ -528,13 +602,24 @@ body.touch #mouse-hint { display: none; }
 .terminal { width: min(720px, 100%); color: #b7f7c8; }
 .term-head { margin-bottom: var(--s-6); font-size: 11px; color: rgba(183, 247, 200, 0.5); }
 .term-label { display: block; margin-bottom: var(--s-3); font-size: clamp(1.1rem, 3vw, 1.5rem); }
-.term-row { display: flex; align-items: center; gap: var(--s-2); font-size: clamp(1rem, 2.6vw, 1.25rem); }
+.term-row { font-size: clamp(1rem, 2.6vw, 1.25rem); line-height: 1.6; color: #e9ffef; }
 .term-caret { color: #6dffb0; }
-#term-input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #e9ffef; font: inherit; caret-color: #6dffb0; }
-/* blinking block shown only while the field is empty (native caret otherwise) */
-.term-cursor { display: none; width: 0.6em; height: 1.2em; background: #6dffb0; animation: blink 1s steps(1) infinite; }
-#term-input:placeholder-shown + .term-cursor { display: block; }
-#term-input:placeholder-shown { caret-color: transparent; flex: 0 0 1px; }
+.term-cursor { display: inline-block; width: 0.6em; height: 1.1em; margin-left: 2px; vertical-align: -0.15em; background: #6dffb0; animation: blink 1s steps(1) infinite; }
+.term-send { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-5); }
+.term-send .term-hint { margin: 0; }
+#transmit {
+  height: 44px;
+  padding: 0 var(--s-5);
+  border: 1px solid #6dffb0;
+  border-radius: var(--radius);
+  background: rgba(109, 255, 176, 0.08);
+  color: #e9ffef;
+  font: 700 13px/1 var(--font-mono);
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+#transmit:hover { background: rgba(109, 255, 176, 0.2); box-shadow: 0 0 28px rgba(109, 255, 176, 0.35); }
 @keyframes blink { 50% { opacity: 0; } }
 .term-hint { margin-top: var(--s-3); font-size: 12px; color: rgba(183, 247, 200, 0.45); }
 #term-script { display: grid; gap: var(--s-2); margin-top: var(--s-5); min-height: 1px; font-size: clamp(0.95rem, 2.4vw, 1.15rem); }
@@ -560,6 +645,16 @@ body.touch #mouse-hint { display: none; }
   user-select: text;
 }
 #finale.open { display: grid; }
+/* ASTRO is rendered on the canvas behind: let him show through, text on the right */
+#finale.with-guide { background: linear-gradient(90deg, rgba(5, 7, 12, 0) 0%, rgba(5, 7, 12, 0) 30%, rgba(5, 7, 12, 0.88) 55%); }
+@media (min-aspect-ratio: 6/5) {
+  #finale.with-guide { justify-items: end; padding-right: clamp(var(--s-4), 6vw, 96px); }
+  #finale.with-guide .finale-inner { max-width: min(620px, 52vw); text-align: left; }
+  #finale.with-guide .cta-row { justify-content: flex-start; }
+}
+@media (max-aspect-ratio: 6/5) {
+  #finale.with-guide { background: rgba(5, 7, 12, 0.72); }
+}
 #finale-warp {
   position: absolute;
   inset: 0;
@@ -687,6 +782,6 @@ body.touch #mouse-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #interference, #prologue.glitch, .term-cursor { animation: none; }
+  #interference, #prologue.glitch, .term-cursor, .card-action, .casse-dot { animation: none; }
   #tour { transition: none; }
 }
