@@ -292,4 +292,49 @@ export class AudioFX {
     bp.connect(g).connect(this.master);
     n.start(t); n.stop(t + duration + 0.1);
   }
+
+  /** Warm swelling major chord + shimmer + air: walking into the light of today. */
+  dawn(duration = 4.8) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(0.55, t + duration * 0.8);
+    out.gain.exponentialRampToValueAtTime(0.0001, t + duration + 2.5);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(400, t);
+    lp.frequency.exponentialRampToValueAtTime(5000, t + duration);
+    lp.connect(out).connect(this.master);
+    // C major, spread over three octaves
+    [130.8, 196, 261.6, 329.6, 392, 523.3].forEach((f, k) => {
+      for (const det of [-5, 5]) {
+        const o = ctx.createOscillator();
+        o.type = k < 2 ? 'triangle' : 'sine';
+        o.frequency.value = f;
+        o.detune.value = det;
+        const g = ctx.createGain();
+        g.gain.value = 0.05;
+        o.connect(g).connect(lp);
+        o.start(t); o.stop(t + duration + 3);
+      }
+    });
+    // shimmer arriving late
+    [1046.5, 1568, 2093].forEach((f, k) => {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = f;
+      this._env(o, 0.035, duration * 0.5, 2.5, t + duration * 0.35 + k * 0.15);
+      o.start(t); o.stop(t + duration + 3.5);
+    });
+    // air
+    const n = this._noise(false);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(800, t);
+    bp.frequency.exponentialRampToValueAtTime(3500, t + duration);
+    n.connect(bp);
+    this._env(bp, 0.12, duration * 0.85, 1.5);
+    n.start(t); n.stop(t + duration + 2);
+  }
 }

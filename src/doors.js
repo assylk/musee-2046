@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { FONT, drawBrackets } from './typeface.js';
+import { RealWorldPortal } from './realWorld.js';
 
 // hall.glb has one sliding door on each side wall of the corridor (model ±Z).
 // The leaf meshes are regrouped so they can slide straight up into the wall;
@@ -124,7 +125,7 @@ export class Door {
    * @param {'prev'|'next'} kind
    * @param {object} opts { state, portalColor, signLines, signColor }
    */
-  constructor(hall, kind, { state = 'open', portalColor = 0xffffff, signLines, signColor = 0xffffff }) {
+  constructor(hall, kind, { state = 'open', portalColor = 0xffffff, signLines, signColor = 0xffffff, realWorld = null }) {
     const def = DOOR_DEFS[kind];
     this.kind = kind;
     this.side = def.side;
@@ -173,6 +174,8 @@ export class Door {
     portal.visible = false;
     portal.userData.noCollide = true;
     this.portal = portal;
+    // final door: opens onto the real, present-day world instead of a vortex
+    this.realWorld = realWorld ? new RealWorldPortal(hall, this, realWorld, DOOR_X) : null;
     hall.add(portal);
 
     // --- plaque on the wall beside the door (above it is a dropped ceiling)
@@ -215,7 +218,11 @@ export class Door {
     this._refreshStrips(4);
     gsap.to({}, { duration: 1.2, onComplete: () => this._refreshStrips() });
     this.wantOpen = false; // re-evaluate opening on next update
+    this.realWorld?.activate();
   }
+
+  /** Prefetch the real-world panorama (final door only). */
+  loadRealWorld() { this.realWorld?.load(); }
 
   /** Snap fully open (used when the player arrives through this door). */
   forceOpen() {
@@ -237,11 +244,13 @@ export class Door {
     this.leaf.position.y = this.open * LIFT;
     this.portal.visible = this.open > 0.01;
     this.portalMat.uniforms.uOpen.value = this.open;
+    this.realWorld?.apply(this.open);
   }
 
   /** @param {THREE.Vector3} local player position in hall coordinates */
   update(local, time) {
     this.portalMat.uniforms.uTime.value = time;
+    this.realWorld?.update(time);
     const dist = this._center.distanceTo(this._v2.set(local.x, local.z));
     const near = dist < OPEN_DIST && this.state !== 'sealed';
 

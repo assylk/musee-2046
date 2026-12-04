@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME, INITIAL_PROMPT } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME, INITIAL_PROMPT, RETURN_WORLD } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
@@ -632,6 +632,7 @@ function buildRooms(template, astroModel = null) {
         portalColor: next ? next.light : RETURN_PORTAL_COLOR,
         signColor: next ? next.light : RETURN_PORTAL_COLOR,
         signLines: data.nextLabel,
+        realWorld: next ? null : RETURN_WORLD, // last hall: the door opens onto today's world
       }),
     };
     room.doors.prev.onBump = (d) => onDoorBump(room, d);
@@ -714,6 +715,7 @@ const narrator = new Narrator($('subtitles'));
 const state = {
   started: false, // spawned in the museum
   awakening: false, // first-spawn eye-opening shot playing
+  returning: false, // final door: drawn into the light of today
   inIntro: false, // entrance flight playing (our renderer is paused)
   ready: false, // 3D loaded
   room: 0,
@@ -1137,6 +1139,8 @@ function enterRoom(i, arrival) {
   // outside photos: this hall's, and the next one's ahead of time
   r.outside?.load();
   rooms[i + 1]?.outside?.load();
+  r.doors.next.loadRealWorld(); // final door's view of today (no-op elsewhere)
+  rooms[i + 1]?.doors.next.loadRealWorld();
   // the guide's next lines: the next hall's welcome, or the finale from hall 5
   narrator.prefetch(ROOMS[i + 1]?.mnemo ?? FINALE_LINES);
   if (state.started) {
@@ -1188,7 +1192,7 @@ function warpTo(to, arrival) {
 function goThrough(door) {
   if (state.transitioning) return;
   const to = state.room + (door.kind === 'next' ? 1 : -1);
-  if (to >= rooms.length) startFinale();
+  if (to >= rooms.length) startReturn();
   else warpTo(to, door.kind === 'next' ? 'prev' : 'next');
 }
 
@@ -1323,6 +1327,62 @@ async function spawnInMuseum() {
 // ---------------------------------------------------------------------------
 // Finale: return warp to 3 December 2026
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// The return: walking up to the final door, today's light takes over.
+// The camera is drawn into the doorway, the view of the present overexposes,
+// and a white-gold flash floods the screen — straight into the finale.
+// ---------------------------------------------------------------------------
+async function startReturn() {
+  if (state.returning || state.finale) return;
+  const room = rooms[rooms.length - 1];
+  const door = room.doors.next;
+  state.returning = true;
+  state.transitioning = true;
+  player.enabled = false;
+  player.velocity.set(0, 0, 0);
+  player.unlock();
+  narrator.stop();
+  closeCard();
+  closeTour();
+  updateMouseHint();
+  gsap.to([ui.hud, ui.prompt, ui.controlsHint], { opacity: 0, duration: 0.6 });
+  ui.crosshair.classList.remove('on');
+  audio.dawn?.(4.8);
+  if (audio.current) audio.current.out.gain.setTargetAtTime(0.25, audio.ctx.currentTime, 1.0);
+
+  if (REDUCED_MOTION) {
+    if (door.realWorld) door.realWorld.glow = 3;
+    await gsap.to(ui.flash, { opacity: 1, duration: 0.8 });
+  } else {
+    const i = room.index;
+    const from = worldToHall(i, player.position, new THREE.Vector3());
+    const to = new THREE.Vector3(DOOR_X, 0, door.side * 3.75); // in the doorway
+    const yaw0 = player.yaw;
+    const yaw1 = yawToWorld(door.side > 0 ? Math.PI : 0); // facing out through the door
+    const dyaw = Math.atan2(Math.sin(yaw1 - yaw0), Math.cos(yaw1 - yaw0));
+    const pitch0 = player.pitch;
+    const k = { t: 0 };
+    const lens = { fov: camera.fov };
+    const setFov = () => { camera.fov = lens.fov; camera.updateProjectionMatrix(); };
+    await gsap.timeline()
+      .to(k, {
+        t: 1, duration: 3.4, ease: 'power2.inOut',
+        onUpdate: () => {
+          player.position.copy(hallToWorld(i, from.clone().lerp(to, k.t), tmpWorld));
+          player.yaw = yaw0 + dyaw * Math.min(1, k.t * 1.6); // turn first, then glide
+          player.pitch = THREE.MathUtils.lerp(pitch0, 0.1, k.t); // eyes lift into the light
+        },
+      }, 0)
+      .to(door.realWorld ?? {}, { glow: 3, duration: 3.6, ease: 'power2.in' }, 0)
+      .to(fx, { bright: 1.9, duration: 3.4, ease: 'power2.in', onUpdate: applyFx }, 0.4)
+      .to(lens, { fov: 60, duration: 3.6, ease: 'power1.inOut', onUpdate: setFov }, 0)
+      .to(ui.flash, { opacity: 1, duration: 1.6, ease: 'power2.in' }, 2.1);
+  }
+  camera.fov = BASE_FOV;
+  camera.updateProjectionMatrix();
+  startFinale({ fromLight: true });
+}
+
 // ASTRO moves out of the museum into a dark stage for the farewell. The
 // museum is never shown again ("Journey again" reloads), so we reparent him.
 let finaleView = null;
@@ -1356,7 +1416,7 @@ function showGuideInFinale() {
   finaleView = { scene: stage, camera: cam, guide };
 }
 
-async function startFinale() {
+async function startFinale({ fromLight = false } = {}) {
   state.finale = true;
   state.transitioning = true;
   player.enabled = false;
@@ -1364,11 +1424,12 @@ async function startFinale() {
   narrator.stop();
   closeTour();
   updateMouseHint();
-  audio.warp(1.6);
+  if (!fromLight) audio.warp(1.6);
   if (audio.current) audio.current.out.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.8);
 
-  // flash to white, then the counter races forward 2006 → 2026
-  await gsap.to(ui.flash, { opacity: 1, duration: 0.6 });
+  // flash to white (already white when coming through the light), then the
+  // counter races forward 2006 → 2026
+  if (!fromLight) await gsap.to(ui.flash, { opacity: 1, duration: 0.6 });
   ui.finale.classList.add('open');
   gsap.set(ui.finaleWarp, { opacity: 1 });
   gsap.set(ui.flash, { opacity: 0 });
@@ -1460,6 +1521,13 @@ function tick(timestamp = performance.now()) {
   for (const door of [r.doors.prev, r.doors.next]) {
     door.update(tmpLocal, time);
     if (state.started && !state.transitioning && !state.finale && door.crossed(tmpLocal)) goThrough(door);
+  }
+
+  // Final door: once it has opened onto today's world, walking up to it starts the return
+  const finalDoor = r.doors.next;
+  if (finalDoor.realWorld?.active && state.started && !state.transitioning && !state.finale && finalDoor.open > 0.6
+      && Math.hypot(tmpLocal.x - DOOR_X, tmpLocal.z - finalDoor.side * 3.6) < 2.0) {
+    startReturn();
   }
 
   // Wall screen

@@ -188,7 +188,7 @@ export const GUIDE_NAME = 'Astro';
 // address, or set VITE_CASSE_SITE_URL in .env.local.
 // [integration] not part of the scenario text — needed by src/casseSite.js
 export const CASSE_SITE = {
-  url: "https://YOUR-CASSE-SITE-URL.vercel.app"
+  url: "https://capgemini-amber.vercel.app"
 };
 
 export const astro = {

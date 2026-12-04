@@ -62,6 +62,9 @@ const LIGHTER = {
 };
 const panorama = (url) => (url ? LIGHTER[url.split('/').pop()] ?? url : undefined);
 
+/** What the final door opens onto: the real world, today (sunny Berlin city square, Poly Haven, 4 MB). */
+export const RETURN_WORLD = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/potsdamer_platz.jpg';
+
 // "2046 — 2038" → { from: 2046, to: 2038 }
 const span = (years) => {
   const [a, b = a] = String(years).split('—').map((s) => parseInt(s, 10));
