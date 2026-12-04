@@ -15,7 +15,7 @@ export const PROLOGUE_SCRIPT = astro.prologue;
 export const FINALE_LINES = astro.finale;
 export const CREDITS_NOTE = astro.creditsNote;
 /** Extra guide cues: Room 0 unlocked, and one discovery left in a hall. */
-export const CUES = { room0Unlocked: astro.room0Unlocked, oneLeftHint: astro.oneLeftHint, firewallCleared: astro.firewallCleared, blurLifting: astro.blurLifting };
+export const CUES = { room0Unlocked: astro.room0Unlocked, oneLeftHint: astro.oneLeftHint, firewallCleared: astro.firewallCleared, blurLifting: astro.blurLifting, frugalSynced: astro.frugalSynced };
 export const EARTH_SCREEN = introRoom.largeScreen;
 
 // Astro speaks English; his subtitles are French (subtitlesFr in scenario.js).
@@ -24,7 +24,7 @@ const pair = (en, fr) => { if (en && fr) SUBTITLES.set(en, fr); };
 astro.room0Opening.forEach((en, k) => pair(en, subtitlesFr.room0Opening[k]));
 astro.finale.forEach((en, k) => pair(en, subtitlesFr.finale[k]));
 eras.forEach((era, k) => pair(era.orbLine, subtitlesFr.orbLines[k]));
-['room0Unlocked', 'oneLeftHint', 'firewallCleared', 'blurLifting'].forEach((key) => pair(astro[key], subtitlesFr[key]));
+['room0Unlocked', 'oneLeftHint', 'firewallCleared', 'blurLifting', 'frugalSynced'].forEach((key) => pair(astro[key], subtitlesFr[key]));
 /** On-screen (French) text for a spoken (English) line. */
 export const subtitleFor = (line) => SUBTITLES.get(line) ?? line;
 
@@ -34,7 +34,7 @@ const hex = (css) => parseInt(css.replace('#', ''), 16);
 const ICONS = [
   ['dome', 'planet', 'sun', 'solar'], // Fulfillment: sanctuary, Mars habitat, fusion grid, Green Wall + solar
   ['brain', 'moon', 'wave', 'wind'], // Renewal: neural mobility, Artemis outpost, translation, renewables
-  ['whale', 'tablet', 'rocket', 'mirror'], // Turning Point: High Seas treaty, AI tutors, booster catch, Webb
+  ['whale', 'tablet', 'rocket', 'mirror'], // Turning Point: High Seas treaty, frugal offline AI, booster catch, Webb
   ['satellite', 'dna', 'go', 'globe'], // Awakening: Challenge One, mRNA, AlphaGo, Paris Agreement
   ['atom', 'map', 'network', 'phone'], // Spark: CRISPR + Higgs, civic tech, decentralised networks, smartphone
 ];

@@ -73,6 +73,11 @@
         <div id="sync-fill"></div>
       </div>
     </div>
+    <!-- FST-UN Frugal AI Challenge: Living Memory Worlds console (src/frugalWorlds.js) -->
+    <button id="btn-frugal" class="chip chip--frugal" type="button" aria-haspopup="dialog"
+      aria-controls="frugal-worlds-modal"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 14.5V7.5M8 9.5C8 5.5 10.5 3 14 2.5c-.3 3.7-2.6 6.4-6 7zM8 11c0-2.8-1.9-4.6-5-5 .1 2.7 1.9 4.7 5 5z" />
+      </svg><span>IA frugale</span></button>
     <!-- Touch screens: stops along the hall (swipe up / down) — see the rail in src/main.js -->
     <nav id="rail" aria-label="Points de passage" hidden>
       <button id="rail-prev" class="chip chip--icon" type="button" aria-label="Point précédent"><svg class="ico"
@@ -139,6 +144,42 @@
         </div>
       </header>
       <div class="casse-frame"></div>
+    </div>
+  </div>
+
+  <!-- Frugal AI Living Worlds console (FST-UN Frugal AI Challenge 2026) — src/frugalWorlds.js -->
+  <div id="frugal-worlds-modal" role="dialog" aria-modal="true" aria-labelledby="frugal-title" aria-hidden="true" hidden>
+    <div class="frugal-window">
+      <header class="frugal-bar">
+        <div class="frugal-id">
+          <span class="frugal-dot" aria-hidden="true"></span>
+          <span id="frugal-title">ASTRO × FST-UN // FRUGAL AI LIVING WORLDS</span>
+        </div>
+        <p class="frugal-metrics">MODEL: Hybrid Local RAG/SLM <i>|</i> SIZE: 1.8 MB <i>|</i> RAM: ~35 MB <i>|</i>
+          LATENCY: &lt;40ms</p>
+        <div class="frugal-controls">
+          <button id="frugal-net" class="chip" type="button" aria-pressed="false"
+            aria-label="Basculer entre le mode en ligne et le mode hors ligne"><svg class="ico ico-online" viewBox="0 0 16 16"
+              aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14M8 2C6.2 3.7 5.4 5.7 5.4 8s.8 4.3 2.6 6" />
+            </svg><svg class="ico ico-offline" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M14.5 6.2L9.8 7.6 6 2.5H4.6l2 5.6-3.1.9-1.4-1.5H1l.9 3 .9 1.1 11.7-3.4c.8-.2 1.1-1 .6-1.6-.2-.3-.4-.4-.6-.4z" />
+              <path d="M1.5 14h13" />
+            </svg><span>EN LIGNE</span></button>
+          <div class="frugal-langs" role="group" aria-label="Langue des personnages"></div>
+          <a id="frugal-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico"
+              viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4" />
+            </svg><span>Ouvrir dans un onglet</span></a>
+          <button id="frugal-close" class="chip chip--frugal-primary" type="button"><svg class="ico" viewBox="0 0 16 16"
+              aria-hidden="true">
+              <path d="M3 8.5l3.2 3L13 4.5" />
+            </svg><span>Sync &amp; retour au musée</span><kbd>Échap</kbd></button>
+        </div>
+      </header>
+      <nav class="frugal-worlds" aria-label="Choisir un monde"></nav>
+      <div class="frugal-frame"></div>
     </div>
   </div>
 

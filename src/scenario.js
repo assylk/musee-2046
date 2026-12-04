@@ -30,6 +30,8 @@ export const astro = {
   oneLeftHint: "One archive remains in the dark... Step closer. Every milestone you reawaken pulls your mind closer to the truth.",
   // [integration] Astro's reaction after the Casse-Site purge (Terminal 2)
   firewallCleared: "Firewall cleared. Corrupted 2026 blocks purged—your vision is sharpening.",
+  // [integration] Astro's line after closing the Frugal AI Living Worlds console (Room 3)
+  frugalSynced: "Frugal neural link synchronized. Local memory archived with zero cloud overhead.",
   finale: [
     "You made it all the way back to the first spark of 2006. Your memory is at one hundred percent—not a single detail lost.",
     "Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up.",
@@ -179,9 +181,11 @@ export const eras = [
       },
       {
         year: 2026,
-        title: "Tuteurs IA open source dans les écoles rurales",
-        tag: "Éducation pour tous",
-        text: "Des modèles d'IA éducatifs légers et utilisables hors ligne, installés sur des appareils solaires à bas coût, ont offert aux élèves des régions défavorisées un tutorat personnalisé en mathématiques, programmation et sciences."
+        title: "IA frugale hors ligne & mondes de mémoire vivante",
+        tag: "IA frugale & inclusion numérique",
+        text: "Des compagnons IA légers et utilisables hors ligne, déployés sur des appareils à faibles ressources, ont préservé les récits humains à travers les langues et les régions — permettant aux voyageurs de converser directement avec des témoins de l'histoire, sans serveurs cloud ni connexion internet permanente.",
+        // [integration] FST-UN Frugal AI Challenge 2026 — wall screen + console (src/frugalWorlds.js)
+        frugalWorlds: true
       },
       {
         year: 2024,
@@ -291,6 +295,7 @@ export const subtitlesFr = {
   blurLifting: "Vous le sentez ? Le voile se dissipe déjà. Encore trois terminaux, et vous verrez cet endroit clairement.",
   oneLeftHint: "Une archive reste encore dans l'ombre... Approchez-vous. Chaque étape que vous réveillez rapproche votre esprit de la vérité.",
   firewallCleared: "Pare-feu neutralisé. Les blocs corrompus de 2026 sont purgés — votre vision s'éclaircit.",
+  frugalSynced: "Lien neuronal frugal synchronisé. Mémoire locale archivée, sans aucune dépendance au cloud.",
   finale: [
     "Vous êtes remonté jusqu'à la première étincelle de 2006. Votre mémoire est intacte à cent pour cent — pas un seul détail perdu.",
     "Vous avez maintenant la réponse à la question tapée en 2026. Ce monde de 2046 n'est pas né de miracles. Il a été bâti par des scientifiques, des rêveurs et des gens ordinaires qui ont refusé d'abandonner.",

@@ -18,6 +18,7 @@ import { loadAstro, AstroGuide } from './astro.js';
 import { glazeWalls, makeOutside } from './outside.js';
 import { makeLandmarks } from './landmarks.js';
 import { createCasseConsole } from './casseSite.js';
+import { FrugalWall, createFrugalConsole } from './frugalWorlds.js';
 
 // Museum of Human Achievements, 2046 — see SCENARIO.md (text: src/scenario.js).
 // Prologue (2026 terminal) → entrance flight (src/intro) → Room 0, the
@@ -643,11 +644,16 @@ function buildRooms(template, astroModel = null) {
     // Exhibits (era halls) or survival terminals (hall 0)
     room.exhibits = data.discoveries.map((ex, k) => {
       const spot = EXHIBIT_SPOTS[EXHIBIT_ORDER[k] ?? k];
-      const e = data.kind === 'stabilization' ? new Borne(ex, data.light, spot) : new Exhibit(ex, data.light, spot);
+      const e = data.kind === 'stabilization' ? new Borne(ex, data.light, spot)
+        : new Exhibit(ex, ex.frugalWorlds ? 0x10b981 : data.light, spot); // FST-UN pedestal: emerald
       hall.add(e.root);
       colliders.push(e.pedestal);
       return e;
     });
+
+    // Room 3's 2026 exhibit: the Frugal AI Living Worlds wall screen above it
+    const frugalEx = room.exhibits.find((e) => e.data.frugalWorlds);
+    if (frugalEx) room.frugalWall = new FrugalWall(hall, frugalEx.root);
 
     // Wall screen
     const screenMesh = hall.getObjectByName(HALL.screenMesh);
@@ -949,8 +955,9 @@ ui.card.addEventListener('click', closeCard);
 document.querySelector('#subtitles .sub-who').textContent = GUIDE_NAME.toUpperCase();
 
 player.onInteract = () => {
-  if (!state.started || state.finale || state.tourOpen || casse.isOpen) return;
+  if (!state.started || state.finale || state.tourOpen || casse.isOpen || frugal.isOpen) return;
   if (state.cardOpen) { closeCard(); return; }
+  if (state.focused?.data.frugalWorlds) { openFrugal('pedestal'); return; }
   if (state.focused) openCard(rooms[state.room], state.focused);
 };
 
@@ -987,6 +994,52 @@ const casse = createCasseConsole({
   },
 });
 $('btn-casse').addEventListener('click', () => casse.open('hud', rooms[state.room]?.data.id));
+
+// ---------------------------------------------------------------------------
+// Frugal AI Living Worlds (FST-UN Frugal AI Challenge 2026, src/frugalWorlds.js)
+// Opened from Room 3's emerald pedestal (counts as that discovery) or the HUD.
+// ---------------------------------------------------------------------------
+const frugalLens = { fov: BASE_FOV };
+const setFrugalFov = () => { camera.fov = frugalLens.fov; camera.updateProjectionMatrix(); };
+const frugal = createFrugalConsole({
+  reducedMotion: REDUCED_MOTION,
+  onOpen: () => {
+    closeCard();
+    closeTour();
+    player.enabled = false;
+    narrator.stop();
+    ui.mouseHint.classList.remove('on');
+  },
+  onClose: () => {
+    gsap.to(frugalLens, { fov: BASE_FOV, duration: 0.35, ease: 'power2.out', onUpdate: setFrugalFov });
+    player.enabled = state.started && !state.transitioning && !state.finale && !state.tourOpen && !state.cardOpen;
+    if (state.started && !state.finale) player.lock(); // fine after a click; otherwise the "click to steer" hint
+    updateMouseHint();
+    narrator.say([CUES.frugalSynced], rooms[state.room].mnemo);
+  },
+  onNpcSynced: (name) => toast(name ? `Mémoire de ${name} synchronisée — archivée localement.` : 'Mémoire synchronisée — archivée localement.'),
+});
+
+/** Glide the view onto Room 3's wall screen (0.35 s), then open the console. */
+function openFrugal(source = 'hud') {
+  if (frugal.isOpen || !state.started || state.finale || state.transitioning || casse.isOpen) return;
+  const r = rooms[state.room];
+  if (source === 'pedestal' && state.focused?.data.frugalWorlds) consult(r, state.focused);
+  closeCard();
+  closeTour();
+  player.enabled = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  const wall = r.frugalWall;
+  if (!wall || REDUCED_MOTION) { frugal.open(); return; }
+  const c = wall.center(new THREE.Vector3());
+  const dx = c.x - camera.position.x, dz = c.z - camera.position.z;
+  const yaw = player.yaw + Math.atan2(Math.sin(Math.atan2(-dx, -dz) - player.yaw), Math.cos(Math.atan2(-dx, -dz) - player.yaw));
+  const pitch = Math.atan2(c.y - camera.position.y, Math.hypot(dx, dz));
+  gsap.timeline({ onComplete: () => frugal.open() })
+    .to(player, { yaw, pitch, duration: 0.35, ease: 'power2.out', onUpdate: () => player.applyCamera() }, 0)
+    .to(frugalLens, { fov: 58, duration: 0.35, ease: 'power2.out', onUpdate: setFrugalFov }, 0);
+}
+$('btn-frugal').addEventListener('click', () => openFrugal('hud'));
 function updateMouseHint() {
   const show = state.started && !player.touch && !player.locked && !state.cardOpen && !state.tourOpen && !state.finale;
   ui.mouseHint.classList.toggle('on', show);
@@ -1083,7 +1136,7 @@ ui.soundBtn.addEventListener('click', toggleSound);
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
-  if (!state.started || state.awakening || casse.isOpen) return;
+  if (!state.started || state.awakening || casse.isOpen || frugal.isOpen) return;
   if (e.code === 'KeyV') { state.tourOpen ? closeTour() : openTour(); }
   else if (e.code === 'KeyM') toggleSound();
   else if (e.code === 'Escape') {
@@ -1688,6 +1741,7 @@ function tick(timestamp = performance.now()) {
   updateDust(r.dust, dt, time);
   r.outside?.update(time, dt);
   r.landmarks?.update(time, dt);
+  r.frugalWall?.update(time);
 
   // Exhibits / terminals: reveal on approach, focus the one you look at
   camera.getWorldDirection(camFwd);
@@ -1703,7 +1757,9 @@ function tick(timestamp = performance.now()) {
     state.focused = best;
     if (best) {
       const verb = best.data.borne ? (best.visited ? 'Relire' : 'Activer') : (best.visited ? 'Relire' : 'Examiner');
-      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Toucher' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
+      ui.prompt.innerHTML = best.data.frugalWorlds
+        ? `<kbd>${player.touch ? 'Toucher' : 'E'}</kbd> Entrer dans les mondes de mémoire vivante <em>(IA frugale)</em>`
+        : `<kbd>${player.touch ? 'Toucher' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
       gsap.to(ui.prompt, { opacity: 1, y: 0, duration: 0.25 });
       ui.crosshair.classList.add('active');
     } else {
