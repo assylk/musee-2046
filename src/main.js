@@ -218,14 +218,14 @@ class EraScreen {
     // standby
     g.globalAlpha = 1 - Math.min(stage * 2, 1);
     g.font = `700 40px ${FONT.mono}`;
-    g.fillText('ASTRO SANCTUARY // STANDBY', 200, 420);
+    g.fillText('SANCTUAIRE ASTRO // EN VEILLE', 200, 420);
 
     const head = THREE.MathUtils.clamp(stage, 0, 1);
     g.globalAlpha = head;
     drawBrackets(g, 120, 90, w - 240, h - 180, 48, accent, 4);
     g.fillStyle = accent;
     g.font = `700 36px ${FONT.mono}`;
-    g.fillText(`ROOM ${String(this.room.index).padStart(2, '0')} // ERA ARCHIVE`, 200, 170);
+    g.fillText(`SALLE ${String(this.room.index).padStart(2, '0')} // ARCHIVE D'ÉPOQUE`, 200, 170);
     g.font = `64px ${FONT.display}`;
     g.fillText(data.years, 200, 250);
     g.fillStyle = '#e5e7eb';
@@ -257,7 +257,7 @@ class EraScreen {
     const c = ok ? '#4ade80' : '#f87171';
     drawBox(g, 200, 650, 26, c, true);
     g.fillStyle = c;
-    g.fillText(ok ? `PORTAL OPEN  //  ${this.room.nextLabel}` : `UNSTABLE BARRIER  //  DISCOVERIES ${this.room.viewed}/4`, 250, 675, 1600);
+    g.fillText(ok ? `PORTAIL OUVERT  //  ${this.room.nextLabel}` : `BARRIÈRE INSTABLE  //  DÉCOUVERTES ${this.room.viewed}/4`, 250, 675, 1600);
     g.globalAlpha = 1;
     this.texture.needsUpdate = true;
   }
@@ -373,12 +373,12 @@ function paintEarth2046() {
   // right-hand text
   g.fillStyle = '#a8dcff';
   g.font = `700 36px ${FONT.mono}`;
-  g.fillText('ASTRO SANCTUARY // ORBITAL FEED', 1160, 170);
+  g.fillText('SANCTUAIRE ASTRO // FLUX ORBITAL', 1160, 170);
   g.fillStyle = '#f2efe8';
   g.font = `112px ${FONT.display}`;
-  g.fillText('EARTH', 1160, 300);
+  g.fillText('TERRE', 1160, 300);
   g.font = `64px ${FONT.display}`;
-  g.fillText('YEAR 2046', 1160, 392);
+  g.fillText('ANNÉE 2046', 1160, 392);
   return c;
 }
 
@@ -428,10 +428,10 @@ class EarthScreen {
     g.fillRect(0, 700, w, 100);
     g.font = `700 32px ${FONT.mono}`;
     g.fillStyle = '#f2efe8';
-    g.fillText('EARTH — YEAR 2046  //  BIOSPHERE RESTORED  //', 200, 762);
+    g.fillText('TERRE — ANNÉE 2046  //  BIOSPHÈRE RESTAURÉE  //', 200, 762);
     const blink = Math.floor(t * 2) % 2 === 0 || this.glitch < 0.01;
     g.fillStyle = blink ? '#ff4d6a' : 'rgba(255,77,106,0.35)';
-    g.fillText('TEMPORAL INTRUSION: VISITOR FROM 2026', 1110, 762);
+    g.fillText('INTRUSION TEMPORELLE : VISITEUR DE 2026', 1110, 762);
     this.texture.needsUpdate = true;
   }
 
@@ -508,10 +508,10 @@ class EarthScreen {
     g.fillStyle = 'rgba(229,231,235,0.8)';
     g.fillText(EARTH_SCREEN.subtitle.split('•').map((s) => s.trim()).join('  //  '), x0, 448, x1 - x0);
     const rows = [
-      ['BIOSPHERE INDEX', (0.972 + Math.sin(t * 0.7) * 0.004).toFixed(3), 0.97],
-      ['FUSION GRID OUTPUT', `${(412.6 + Math.sin(t * 1.3) * 1.8).toFixed(1)} TW`, 0.82 + Math.sin(t * 1.3) * 0.02],
-      ['ATMOSPHERIC CO2', `${(318.4 + Math.sin(t * 0.4) * 0.6).toFixed(1)} PPM`, 0.42],
-      ['COLLECTIVE MEMORY', 'ACTIVE', 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2))],
+      ['INDICE DE BIOSPHÈRE', (0.972 + Math.sin(t * 0.7) * 0.004).toFixed(3), 0.97],
+      ['PRODUCTION DU RÉSEAU DE FUSION', `${(412.6 + Math.sin(t * 1.3) * 1.8).toFixed(1)} TW`, 0.82 + Math.sin(t * 1.3) * 0.02],
+      ['CO2 ATMOSPHÉRIQUE', `${(318.4 + Math.sin(t * 0.4) * 0.6).toFixed(1)} PPM`, 0.42],
+      ['MÉMOIRE COLLECTIVE', 'ACTIVE', 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 2))],
     ];
     rows.forEach(([label, value, k], i) => {
       const y = 505 + i * 48;
@@ -734,8 +734,8 @@ const state = {
 
 if (player.touch) document.body.classList.add('touch');
 ui.controlsHint.innerHTML = player.touch
-  ? 'Left thumb: walk · Right thumb: look · Tap a discovery to examine it'
-  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows: move · Mouse: look · <kbd>E</kbd> examine · <kbd>V</kbd> guided tour';
+  ? 'Glissez vers le haut pour avancer, vers le bas pour reculer · Glissez sur le côté pour regarder · Touchez une découverte pour l\'examiner'
+  : '<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : se déplacer · Souris : regarder · <kbd>E</kbd> examiner · <kbd>V</kbd> visite guidée';
 
 let toastTimer;
 function toast(text, ms = 3600) {
@@ -757,8 +757,8 @@ function updateChrono(room, animateYears = false) {
 function updateChronoCount() {
   const r = rooms[state.room];
   if (!r) return;
-  const label = r.data.kind === 'stabilization' ? 'TERMINALS ACTIVATED' : 'DISCOVERIES';
-  ui.chronoCount.textContent = `${label} ${r.viewed}/4${r.complete ? ' · PORTAL OPEN' : ''}`;
+  const label = r.data.kind === 'stabilization' ? 'TERMINAUX ACTIVÉS' : 'DÉCOUVERTES';
+  ui.chronoCount.textContent = `${label} ${r.viewed}/4${r.complete ? ' · PORTAIL OUVERT' : ''}`;
 }
 
 /** The year counter rolls quickly between two years during a warp. */
@@ -772,7 +772,7 @@ function rollYears(from, to, duration) {
 
 function showRoomTitle(room) {
   const d = room.data;
-  ui.roomTitle.innerHTML = `<span>ROOM ${room.index} · ${d.years}</span><strong>${d.title}</strong>${d.subtitle ? `<em>${d.subtitle}</em>` : ''}`;
+  ui.roomTitle.innerHTML = `<span>SALLE ${room.index} · ${d.years}</span><strong>${d.title}</strong>${d.subtitle ? `<em>${d.subtitle}</em>` : ''}`;
   gsap.killTweensOf(ui.roomTitle);
   gsap.timeline()
     .fromTo(ui.roomTitle, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: REDUCED_MOTION ? 0.3 : 1, ease: 'power3.out' })
@@ -826,12 +826,12 @@ function roomFlash(color, strength = 0.55) {
 function onDoorBump(room, door) {
   if (room.index !== state.room || state.transitioning) return;
   if (door.state === 'sealed') {
-    toast('Sealed. The only way out is backward through time, toward 2006.');
+    toast('Scellé. La seule issue est de remonter le temps, vers 2006.');
   } else if (door.state === 'locked') {
     audio.crackle();
     toast(room.data.kind === 'stabilization'
-      ? `Unstable barrier — activate the 4 stabilization terminals (${room.viewed}/4).`
-      : `Unstable barrier — view all 4 discoveries in this hall (${room.viewed}/4).`);
+      ? `Barrière instable — activez les 4 terminaux de stabilisation (${room.viewed}/4).`
+      : `Barrière instable — consultez les 4 découvertes de cette salle (${room.viewed}/4).`);
   }
 }
 
@@ -850,17 +850,18 @@ function consult(room, ex) {
     }
     if (ex.data.effect === 'shield') {
       state.shield = true;
-      if (room.index === state.room) toast('Neural shield active — your vision is steadying.');
+      if (room.index === state.room) toast('Bouclier neuronal actif — votre vision se stabilise.');
     }
     if (ex.data.effect === 'protocol') {
       state.protocol = true;
       gsap.to(room.display, { blur: 0, duration: 1.5, onUpdate: () => room.display.refresh() });
-      if (room.viewed < 4 && room.index === state.room) toast(`Rewind protocol engaged — activate the remaining terminals (${room.viewed}/4).`);
+      if (room.viewed < 4 && room.index === state.room) toast(`Protocole à rebours enclenché — activez les terminaux restants (${room.viewed}/4).`);
     }
   }
   room.display.refresh();
   updateChronoCount();
   state.focused = null; // refresh the "Examine / Read again" prompt
+  railRender();
   if (room.data.kind === 'era' && room.viewed === room.exhibits.length - 1 && !room.hinted && room.index === state.room) {
     room.hinted = true;
     setTimeout(() => { if (state.room === room.index && !room.complete) narrator.say([CUES.oneLeftHint], room.mnemo); }, 1200);
@@ -890,11 +891,11 @@ function completeRoom(room) {
     const pct = Math.round(state.sync * 100);
     setTimeout(() => {
       if (room.data.kind === 'stabilization') {
-        toast('Consciousness anchored. The portal to 2046 — 2038 is open.', 4500);
+        toast('Conscience ancrée. Le portail vers 2046 — 2038 est ouvert.', 4500);
         narrator.say([CUES.room0Unlocked], room.mnemo);
       }
-      else if (next) toast(`Temporal sync ${pct}% — the portal to ${next.years} is open.`, 4500);
-      else toast('Temporal sync 100% — the Return Portal to December 3, 2026 is igniting.', 5000);
+      else if (next) toast(`Synchronisation temporelle ${pct} % — le portail vers ${next.years} est ouvert.`, 4500);
+      else toast('Synchronisation temporelle 100 % — le Portail de Retour vers le 3 décembre 2026 s\'embrase.', 5000);
     }, 700);
   }
 }
@@ -917,7 +918,7 @@ function openCard(room, ex) {
   img.onload = () => { img.hidden = false; };
   img.onerror = () => { img.hidden = true; };
   if (d.image) { img.src = d.image; img.alt = d.title; } else img.removeAttribute('src');
-  c.querySelector('.card-close').textContent = player.touch ? 'Tap to close' : 'E, Esc or click to close';
+  c.querySelector('.card-close').textContent = player.touch ? 'Touchez pour fermer' : 'E, Échap ou clic pour fermer';
   c.classList.add('open');
   gsap.fromTo(c, { opacity: 0, scale: 0.94, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: REDUCED_MOTION ? 0.15 : 0.45, ease: 'back.out(1.6)' });
   gsap.fromTo(c.querySelectorAll('.card-year, .card-tag, .card-title, .card-text, .card-extra'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, stagger: 0.07, delay: 0.12, duration: 0.35 });
@@ -926,7 +927,7 @@ function openCard(room, ex) {
   const action = c.querySelector('.card-action');
   action.hidden = !d.hasCasseSiteTrigger;
   if (d.hasCasseSiteTrigger) {
-    action.querySelector('span').textContent = ex.visited ? 'Run the firewall purge again' : 'Initiate firewall purge (Casse-Site)';
+    action.querySelector('span').textContent = ex.visited ? 'Relancer la purge du pare-feu' : 'Lancer la purge du pare-feu (Casse-Site)';
     action.onclick = (e) => {
       e.stopPropagation();
       purgeTarget = { room, ex };
@@ -1004,19 +1005,19 @@ function renderTour() {
     li.className = `tour-room${i === state.room ? ' current' : ''}`;
     li.style.setProperty('--c', hex(r.data.light));
     const ok = reachable(i);
-    const status = !ok ? 'Locked — complete the previous room first'
-      : r.complete ? 'Complete' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'terminals activated' : 'discoveries viewed'}`;
+    const status = !ok ? 'Verrouillée — terminez d\'abord la salle précédente'
+      : r.complete ? 'Terminée' : `${r.viewed}/4 ${r.data.kind === 'stabilization' ? 'terminaux activés' : 'découvertes consultées'}`;
     li.dataset.state = !ok ? 'locked' : r.complete ? 'complete' : 'open';
     li.innerHTML = `
       <span class="tour-idx" aria-hidden="true">${String(i).padStart(2, '0')}</span>
       <div class="tour-body">
-        <h3>ROOM ${String(i).padStart(2, '0')} // ${r.data.years}</h3>
+        <h3>SALLE ${String(i).padStart(2, '0')} // ${r.data.years}</h3>
         <p class="t">${r.data.title}</p>
         <p class="status">${status}</p>
         <div class="tour-meter" aria-hidden="true">${r.exhibits.map((ex) => `<span class="${ex.visited ? 'on' : ''}"></span>`).join('')}</div>
         <div class="tour-actions">
-          <button class="chip" data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'You are here' : 'Go there'}</button>
-          <button class="chip" data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Read plaques</button>
+          <button class="chip" data-go="${i}" ${ok && i !== state.room ? '' : 'disabled'}>${i === state.room ? 'Vous êtes ici' : 'S\'y rendre'}</button>
+          <button class="chip" data-read="${i}" ${ok ? '' : 'disabled'} aria-expanded="false">Lire les plaques</button>
         </div>
         <ul class="tour-items">${r.data.discoveries.map((d) => `<li><b>${d.borne ? `Terminal 0${d.borne} // ` : ''}${d.year} — ${d.title}</b><i>${d.tag}</i><span>${d.text}</span></li>`).join('')}</ul>
       </div>`;
@@ -1139,6 +1140,7 @@ function enterRoom(i, arrival) {
   }
   player.colliders = r.colliders;
   player.teleport(hallToWorld(i, local, tmpWorld), yawToWorld(yaw));
+  railArrive(arrival);
 
   updateChrono(r);
   // outside photos: this hall's, and the next one's ahead of time
@@ -1214,6 +1216,137 @@ player.constrain = (pos) => {
   tmpLocal.z = THREE.MathUtils.clamp(tmpLocal.z, minZ, maxZ);
   hallToWorld(state.room, tmpLocal, pos);
 };
+
+// ---------------------------------------------------------------------------
+// Mobile: checkpoint rail
+// ---------------------------------------------------------------------------
+// On touch screens the visitor doesn't steer a joystick: each hall is a short
+// rail of stops (doors, the guide / big screen, the 4 discoveries). A vertical
+// swipe (or the wheel, or the side buttons) walks to the next / previous stop
+// like scrolling a page; dragging sideways looks around; a tap examines.
+// Stepping past the last stop walks through the door if its portal is open.
+const rail = { on: player.railMode, points: [], index: 0, moving: false, wheel: 0, tween: null };
+const railUi = { nav: $('rail'), dots: $('rail-dots'), label: $('rail-label'), prev: $('rail-prev'), next: $('rail-next') };
+const angleNear = (a, ref) => ref + Math.atan2(Math.sin(a - ref), Math.cos(a - ref));
+const localYaw = (dx, dz) => Math.atan2(-dx, -dz); // yaw that faces (dx, dz) in hall coordinates
+
+function railPointsFor(r) {
+  const pts = [];
+  const prevYears = ROOMS[r.index - 1]?.years;
+  const nextYears = ROOMS[r.index + 1]?.years ?? '03.12.2026';
+  if (r.index > 0) pts.push({ kind: 'door', door: r.doors.prev, label: `Portail · ${prevYears}`, local: new THREE.Vector3(DOOR_X, 0, -2.6), yaw: Math.PI, pitch: 0 });
+  const hub = { kind: 'hub', label: r.index === 0 ? `${GUIDE_NAME} · Terre 2046` : 'Écran de l\'époque', local: HALL.spawn.clone(), yaw: Math.PI / 2, pitch: 0.04 };
+  const exPoint = (ex) => {
+    const s = ex.root.position, side = Math.sign(s.z) || 1;
+    const local = new THREE.Vector3(s.x, 0, s.z - side * 1.55);
+    return { kind: 'exhibit', ex, label: ex.data.title, local, yaw: localYaw(0, side), pitch: -0.14 };
+  };
+  const [a, b, c, d] = r.exhibits.map(exPoint);
+  // walk order: the first pair (vestibule side), the screen, then the pair by the screen
+  if (r.index === 0) pts.push(hub, a, b, c, d);
+  else pts.push(a, b, hub, c, d);
+  pts.push({ kind: 'door', door: r.doors.next, label: `Portail · ${nextYears}`, local: new THREE.Vector3(DOOR_X, 0, 2.6), yaw: Math.PI, pitch: 0 });
+  return pts.filter(Boolean);
+}
+
+function railArrive(arrival) {
+  if (!rail.on) return;
+  rail.tween?.kill();
+  rail.moving = false;
+  rail.points = railPointsFor(rooms[state.room]);
+  rail.index = arrival === 'prev' ? 0
+    : arrival === 'next' ? rail.points.length - 1
+    : Math.max(0, rail.points.findIndex((p) => p.kind === 'hub'));
+  railRender();
+}
+
+function railRender() {
+  if (!rail.on) return;
+  railUi.dots.innerHTML = rail.points.map((p, i) => {
+    const cls = [i === rail.index && 'current', p.ex?.visited && 'done', p.kind].filter(Boolean).join(' ');
+    return `<li><button type="button" class="${cls}" data-stop="${i}" aria-label="${p.label.replace(/"/g, '&quot;')}"${i === rail.index ? ' aria-current="step"' : ''}></button></li>`;
+  }).join('');
+  const p = rail.points[rail.index];
+  railUi.label.innerHTML = p ? `<span>${rail.index + 1}/${rail.points.length}</span> ${p.label}` : '';
+}
+
+const canRail = () => rail.on && state.started && player.enabled && !state.transitioning && !state.finale && !rail.moving;
+
+/** Tween the player along a straight line in hall coordinates. */
+function railWalk(to, { duration, yawWalk, yawEnd, pitch, ease = 'power2.inOut' }) {
+  const room = state.room;
+  const from = worldToHall(room, player.position, new THREE.Vector3());
+  const yaw0 = player.yaw, pitch0 = player.pitch;
+  const k = { t: 0 };
+  const pos = new THREE.Vector3();
+  rail.moving = true;
+  rail.tween = gsap.to(k, {
+    t: 1, duration, ease,
+    onUpdate: () => {
+      if (state.room !== room) return;
+      const t = k.t;
+      hallToWorld(room, pos.copy(from).lerp(to, t), player.position);
+      // turn toward the walk, keep it, then turn to face the stop
+      const turnIn = THREE.MathUtils.smoothstep(t, 0, 0.3), turnOut = THREE.MathUtils.smoothstep(t, 0.65, 1);
+      player.yaw = THREE.MathUtils.lerp(THREE.MathUtils.lerp(yaw0, yawWalk, turnIn), yawEnd, turnOut);
+      if (pitch !== undefined) player.pitch = THREE.MathUtils.lerp(pitch0, pitch, t);
+    },
+    onComplete: () => { rail.moving = false; rail.tween = null; },
+  });
+}
+
+/** Walk to stop i, facing the way you go, then the stop. */
+function railMoveTo(i) {
+  const p = rail.points[i];
+  if (!p) return;
+  const from = worldToHall(state.room, player.position, new THREE.Vector3());
+  const dist = Math.hypot(p.local.x - from.x, p.local.z - from.z);
+  const yawWalk = dist > 0.6 ? angleNear(yawToWorld(localYaw(p.local.x - from.x, p.local.z - from.z)), player.yaw) : player.yaw;
+  const yawEnd = angleNear(yawToWorld(p.yaw), yawWalk);
+  rail.index = i;
+  railRender();
+  railWalk(p.local.clone(), {
+    duration: REDUCED_MOTION ? 0.25 : THREE.MathUtils.clamp(dist / 2.1, 0.7, 3.2),
+    yawWalk, yawEnd, pitch: p.pitch,
+  });
+}
+
+/** Past either end of the rail: through the door if its portal is open, else bump it. */
+function railThroughDoor(dir) {
+  const r = rooms[state.room];
+  const door = dir > 0 ? r.doors.next : r.doors.prev;
+  const atDoor = rail.points[rail.index]?.door === door;
+  if (!atDoor) { railMoveTo(dir > 0 ? rail.points.length - 1 : 0); return; }
+  if (!door.passable) { onDoorBump(r, door); return; }
+  const yaw = angleNear(yawToWorld(door.side > 0 ? Math.PI : 0), player.yaw);
+  // the doorway crossing check in tick() takes over once we're through
+  railWalk(new THREE.Vector3(DOOR_X, 0, door.side * 4.3), { duration: 0.9, yawWalk: yaw, yawEnd: yaw, ease: 'power1.in' });
+}
+
+function railStep(dir) {
+  if (!canRail()) return;
+  const n = rail.index + dir;
+  if (n >= 0 && n < rail.points.length) railMoveTo(n);
+  else railThroughDoor(dir);
+}
+
+if (rail.on) {
+  document.body.classList.add('rail');
+  railUi.nav.hidden = false;
+  player.onSwipe = (dir) => railStep(dir);
+  railUi.prev.addEventListener('click', () => railStep(-1));
+  railUi.next.addEventListener('click', () => railStep(1));
+  railUi.dots.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-stop]');
+    if (b && canRail() && +b.dataset.stop !== rail.index) railMoveTo(+b.dataset.stop);
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (!canRail()) { rail.wheel = 0; return; }
+    rail.wheel += e.deltaY;
+    if (Math.abs(rail.wheel) > 70) { railStep(Math.sign(rail.wheel)); rail.wheel = 0; }
+  }, { passive: false });
+}
 
 // ---------------------------------------------------------------------------
 // Prologue
@@ -1444,7 +1577,7 @@ async function startFinale({ fromLight = false } = {}) {
   ui.finale.classList.add('open');
   gsap.set(ui.finaleWarp, { opacity: 1 });
   gsap.set(ui.flash, { opacity: 0 });
-  const steps = ['2006', '2010', '2015', '2020', '2023', '2025', '2026', 'DECEMBER 3, 2026'];
+  const steps = ['2006', '2010', '2015', '2020', '2023', '2025', '2026', '3 DÉCEMBRE 2026'];
   for (const s of steps) {
     ui.finaleWarp.textContent = s;
     await new Promise((r) => setTimeout(r, s.length > 4 ? 1400 : 260));
@@ -1569,8 +1702,8 @@ function tick(timestamp = performance.now()) {
   if (best !== state.focused) {
     state.focused = best;
     if (best) {
-      const verb = best.data.borne ? (best.visited ? 'Read again' : 'Activate') : (best.visited ? 'Read again' : 'Examine');
-      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Tap' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
+      const verb = best.data.borne ? (best.visited ? 'Relire' : 'Activer') : (best.visited ? 'Relire' : 'Examiner');
+      ui.prompt.innerHTML = `<kbd>${player.touch ? 'Toucher' : 'E'}</kbd> ${verb} · <em>${best.data.title}</em>`;
       gsap.to(ui.prompt, { opacity: 1, y: 0, duration: 0.25 });
       ui.crosshair.classList.add('active');
     } else {

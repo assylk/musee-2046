@@ -19,7 +19,7 @@
 
 ### 2.1 Spatial Architecture (6 Chained Rooms)
 One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z-axis, with cloned materials so each hall has its own lighting, fog and wall transparency. First-person walking: `WASD / ZQSD + Arrow Keys`, optional pointer-lock mouse look, `[E]` to interact.
-1. **Room 0:** Stabilization Chamber — 2046 — panoramic screen, ASTRO hologram, 4 survival terminals, Next Portal. **Solid, opaque walls.**
+1. **Room 0:** Chambre de Stabilisation — 2046 — panoramic screen, ASTRO hologram, 4 survival terminals, Next Portal. **Solid, opaque walls.**
 2. **Rooms 1 to 5:** The five eras in reverse order (`2046 — 2038` → `2037 — 2030` → `2029 — 2022` → `2021 — 2014` → `2013 — 2006`). Each room has:
    * **Smart-glass walls** (semi-transparent, tinted with the era colour) and the era's world outside: a real 360° photo (Poly Haven CDN) on a slowly rotating cylinder (radius 32 m, height 22 m, with sky and ground caps), an animated sky shader until it loads or if it can't, and **era-specific 3D landmarks 16–26 m outside the glass** illustrating the exhibits.
    * **A Previous Portal** (always open, warm gold) to step forward toward 2046.
@@ -48,7 +48,7 @@ One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z
 
 ### 3.2 Room 0 Environment
 * **Light & fog:** `#e2e8f0` / `#090d16`; solid walls.
-* **Panoramic screen:** `EARTH — YEAR 2046` — Biosphere Restored • Clean Fusion Grid • Collective Memory Active.
+* **Panoramic screen:** `TERRE — ANNÉE 2046` — Biosphère restaurée • Réseau de fusion propre • Mémoire collective active.
 * **ASTRO:** a standing hologram (`/models/astro.glb`, ~1.8 m, `#38bdf8` glow, opacity 0.88) in front of the screen; hovers, turns to face the visitor, and glows with his voice.
 * **Opening monologue:**
   > **ASTRO:** *"Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary."*
@@ -60,104 +60,104 @@ One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z
 ### 3.3 The 4 Survival Terminals (`[E]`)
 | # | HUD Code | Title | Category | Text |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `12.03.2026` | **The Prompt Anomaly** | Origin of the Rift | Logged Query: "In twenty years, will humanity actually make it—or did we run out of time?" — Transmitted on December 3, 2026, this single question tore open a twenty-year quantum bridge into the ASTRO Sanctuary. |
-| 2 | `98% DECAY` | **Memory Erosion** | Quantum Firewall Diagnostic | Corrupted 2026 data blocks are jamming your neural link. Launch the Quantum Firewall Diagnostic to shatter the interference blocks and anchor 20% of your memory per era. |
-| 3 | `SYNC 100%` | **The Neural Shield** | Temporal Survival | Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in. |
-| 4 | `2046 → 2006` | **The Rewind Protocol** | Sequence Engaged | To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open. |
+| 1 | `12.03.2026` | **L'Anomalie de la Requête** | Origine de la faille | Requête enregistrée : « Dans vingt ans, l'humanité s'en sera-t-elle vraiment sortie — ou aurons-nous manqué de temps ? » — Transmise le 3 décembre 2026, cette seule question a ouvert un pont quantique de vingt ans jusqu'au Sanctuaire ASTRO. |
+| 2 | `98% DÉGRADATION` | **Érosion de la Mémoire** | Diagnostic du Pare-feu Quantique | Des blocs de données corrompus de 2026 brouillent votre lien neuronal. Lancez le Diagnostic du Pare-feu Quantique pour briser les blocs d'interférence et ancrer 20 % de votre mémoire par époque. |
+| 3 | `SYNC 100%` | **Le Bouclier Neuronal** | Survie temporelle | Alignement de vos ondes cérébrales sur l'horloge atomique de 2046. Votre présence physique dans le sanctuaire est désormais verrouillée. |
+| 4 | `2046 → 2006` | **Le Protocole à Rebours** | Séquence enclenchée | Pour comprendre le monde affiché sur le grand écran, vous devez remonter l'histoire jusqu'en 2006. Le portail vers 2046 — 2038 est ouvert. |
 
 * Each terminal clears 25% of the blur. **After the first terminal:**
   > **ASTRO:** *"Feel that? The haze is already lifting. Three more terminals, and you'll see this place clearly."*
 * **When all 4 are active:**
   > **ASTRO:** *"Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark."*
-* **Exit portal:** `STEP BACK TO 2046 — 2038`
+* **Exit portal:** `REMONTER VERS 2046 — 2038`
 
 ---
 
 ## 4. Act II — The Five Era Halls (Rewinding `2046 → 2006`)
 
-### Room 1: The Era of Fulfillment (`2046 — 2038`)
+### Room 1: L'Ère de l'Accomplissement (`2046 — 2038`)
 * **Colour & fog:** `#fbbf24` / `#171408` · smart-glass walls · outside: golden-hour skyline (`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/shanghai_bund.jpg`)
 * **Exterior landmarks** (`fusion-solar-mars`): a golden orbital solar-collector ring arching across the sky, a distant red Mars high on the horizon, rising golden fusion-light particles.
-* **Portals:** previous `RETURN TO 2046 CHAMBER` · next `STEP BACK TO 2037 — 2030`
+* **Portals:** previous `RETOUR À LA CHAMBRE 2046` · next `REMONTER VERS 2037 — 2030`
 * **ASTRO's orb on entry:**
   > **ASTRO:** *"2046 to 2038. Our present day. Look through the glass at the world humanity finally built... before we trace the real milestones that led us here."*
 * **The 4 Discoveries:**
-  1. **2046 — The ASTRO Sanctuary** `[Open-Source Collective]`
-     * *Plaque:* "This living archive beneath your feet. Built by an international coalition of archivists, engineers, and educators so no generation ever forgets how progress is made."
-  2. **2044 — First Permanent Mars Research Habitat** `[International Crew]`
-     * *Plaque:* "Building on decades of robotic scouts and reusable heavy rockets, an international science crew established the first closed-loop botanical habitat on Mars."
-  3. **2041 — Commercial Nuclear Fusion Grid** `[Clean Energy Milestone]`
-     * *Plaque:* "After half a century of plasma containment breakthroughs, the first commercial fusion plants began feeding abundant, zero-carbon electricity directly into city grids."
-  4. **2038 — The Great Green Wall & Saharan Solar Grid** `[Planetary Restoration]`
-     * *Plaque:* "Spanning across North Africa and the Sahel, millions of hectares of restored agroforestry and utility-scale solar farms halted desertification and powered entire regions."
+  1. **2046 — Le Sanctuaire ASTRO** `[Collectif open source]`
+     * *Plaque:* "Cette archive vivante sous vos pieds. Bâtie par une coalition internationale d'archivistes, d'ingénieurs et d'enseignants pour qu'aucune génération n'oublie comment se construit le progrès."
+  2. **2044 — Premier habitat de recherche permanent sur Mars** `[Équipage international]`
+     * *Plaque:* "Fort de décennies d'éclaireurs robotiques et de lanceurs lourds réutilisables, un équipage scientifique international a établi sur Mars le premier habitat botanique en circuit fermé."
+  3. **2041 — Réseau commercial de fusion nucléaire** `[Jalon de l'énergie propre]`
+     * *Plaque:* "Après un demi-siècle d'avancées dans le confinement du plasma, les premières centrales à fusion commerciales ont commencé à alimenter les villes en électricité abondante et décarbonée."
+  4. **2038 — La Grande Muraille Verte & le réseau solaire saharien** `[Restauration planétaire]`
+     * *Plaque:* "De l'Afrique du Nord au Sahel, des millions d'hectares d'agroforesterie restaurée et de grandes centrales solaires ont stoppé la désertification et alimenté des régions entières."
 * **Progression:** Temporal Sync reaches **20% (the gray veil lifts, warm gold returns)**.
 
-### Room 2: The Era of Renewal (`2037 — 2030`)
+### Room 2: L'Ère du Renouveau (`2037 — 2030`)
 * **Colour & fog:** `#f97316` / `#1a0c04` · smart-glass walls · outside: warm dawn horizon (`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kiara_1_dawn.jpg`)
 * **Exterior landmarks** (`artemis-moon-outpost`): a large Moon low on the horizon with a pulsing amber beacon at its South Pole (Artemis outpost) and two orbiting relay satellites.
-* **Portals:** previous `STEP FORWARD TO 2046 — 2038` · next `STEP BACK TO 2029 — 2022`
+* **Portals:** previous `AVANCER VERS 2046 — 2038` · next `REMONTER VERS 2029 — 2022`
 * **ASTRO's orb on entry:**
   > **ASTRO:** *"2037 to 2030. Now we're stepping backward into the years of renewal—when humanity returned to the Moon, cured once-untreatable injuries, and broke down language barriers."*
 * **The 4 Discoveries:**
-  1. **2036 — Neural Brain-Computer Mobility Restoration** `[Medical Breakthrough]`
-     * *Plaque:* "Wireless neural interfaces decoded motor-cortex signals directly into robotic limbs and spinal bridges, allowing paralyzed patients to walk and feel touch again."
-  2. **2033 — Artemis Lunar South Pole Outpost** `[Space Exploration]`
-     * *Plaque:* "Using ice deposits discovered inside permanently shadowed craters, humanity built its first continuous lunar research station—a stepping stone for deep-space astronomy."
-  3. **2032 — Real-Time Universal Speech Translation** `[Open AI & Linguistics]`
-     * *Plaque:* "Compact, offline neural translators preserved regional dialects while letting people across every continent converse naturally in their native tongues."
-  4. **2030 — Global Renewable Energy Tipping Point** `[Climate Action]`
-     * *Plaque:* "Driven by plummeting solar and battery storage costs, clean renewables officially overtook fossil fuels as the world's primary source of electricity."
+  1. **2036 — Mobilité restaurée par interface cerveau-machine** `[Percée médicale]`
+     * *Plaque:* "Des interfaces neuronales sans fil ont traduit les signaux du cortex moteur directement vers des membres robotiques et des ponts médullaires, permettant à des patients paralysés de remarcher et de ressentir le toucher."
+  2. **2033 — Avant-poste Artemis au pôle Sud lunaire** `[Exploration spatiale]`
+     * *Plaque:* "Grâce à la glace découverte dans des cratères plongés dans l'ombre éternelle, l'humanité a bâti sa première station de recherche lunaire permanente — un tremplin pour l'astronomie de l'espace lointain."
+  3. **2032 — Traduction vocale universelle en temps réel** `[IA ouverte & linguistique]`
+     * *Plaque:* "Des traducteurs neuronaux compacts et hors ligne ont préservé les dialectes régionaux tout en permettant aux habitants de tous les continents de converser naturellement dans leur langue maternelle."
+  4. **2030 — Bascule mondiale vers les renouvelables** `[Action climatique]`
+     * *Plaque:* "Portées par l'effondrement du coût du solaire et des batteries, les énergies renouvelables ont officiellement dépassé les fossiles comme première source d'électricité au monde."
 * **Progression:** Temporal Sync reaches **40%**.
 
-### Room 3: The Era of the Turning Point (`2029 — 2022`)
+### Room 3: L'Ère de la Bascule (`2029 — 2022`)
 * **Colour & fog:** `#06b6d4` / `#04151a` · smart-glass walls · outside: sunlit ocean & coast (`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cape_hill.jpg`)
 * **Exterior landmarks** (`high-seas-webb-booster`): glowing cyan marine-sanctuary buoys on the water, a coastal launch tower with a booster descending into its catch arms, a shimmering golden hexagonal mirror for James Webb.
-* **Portals:** previous `STEP FORWARD TO 2037 — 2030` · next `STEP BACK TO 2021 — 2014`
+* **Portals:** previous `AVANCER VERS 2037 — 2030` · next `REMONTER VERS 2021 — 2014`
 * **ASTRO's orb on entry:**
   > **ASTRO:** *"2029 to 2022. Slow down right here. You're standing in your own decade—the crossroads where humanity protected the high seas, democratized education, and looked deeper into the cosmos than ever before."*
 * **The 4 Discoveries:**
-  1. **2029 — Global High Seas Biodiversity Treaty** `[Ocean Stewardship]`
-     * *Plaque:* "Ratified to protect thirty percent of the world's oceans, the UN High Seas Treaty established vast marine sanctuaries and satellite-monitored fishing corridors."
-  2. **2026 — Open-Source AI Tutors in Rural Classrooms** `[Education for All]`
-     * *Plaque:* "Lightweight, offline-capable educational AI models deployed onto low-cost solar devices gave students in underserved regions personalized tutoring in math, coding, and science."
-  3. **2024 — First Reusable Super-Heavy Booster Catch** `[Aerospace Engineering]`
-     * *Plaque:* "For the first time in history, a twenty-story orbital rocket booster returned from the edge of space and was caught mid-air by its launch tower—slashing the cost of reaching orbit."
-  4. **2022 — James Webb Space Telescope First Deep Field** `[Astrophysics]`
-     * *Plaque:* "Unfolding a gold-plated mirror 1.5 million kilometers from Earth, the James Webb Space Telescope captured infrared light from the earliest galaxies formed after the Big Bang."
+  1. **2029 — Traité mondial sur la biodiversité en haute mer** `[Protection des océans]`
+     * *Plaque:* "Ratifié pour protéger trente pour cent des océans, le Traité de l'ONU sur la haute mer a créé de vastes sanctuaires marins et des corridors de pêche surveillés par satellite."
+  2. **2026 — Tuteurs IA open source dans les écoles rurales** `[Éducation pour tous]`
+     * *Plaque:* "Des modèles d'IA éducatifs légers et utilisables hors ligne, installés sur des appareils solaires à bas coût, ont offert aux élèves des régions défavorisées un tutorat personnalisé en mathématiques, programmation et sciences."
+  3. **2024 — Premier rattrapage d'un propulseur super-lourd réutilisable** `[Ingénierie aérospatiale]`
+     * *Plaque:* "Pour la première fois de l'histoire, un propulseur orbital haut de vingt étages est revenu des confins de l'espace et a été rattrapé en vol par sa tour de lancement — réduisant drastiquement le coût d'accès à l'orbite."
+  4. **2022 — Premier champ profond du télescope James Webb** `[Astrophysique]`
+     * *Plaque:* "En déployant un miroir doré à 1,5 million de kilomètres de la Terre, le télescope spatial James Webb a capté la lumière infrarouge des toutes premières galaxies nées après le Big Bang."
 * **Progression:** Temporal Sync reaches **60%**.
 
-### Room 4: The Era of Awakening (`2021 — 2014`)
+### Room 4: L'Ère de l'Éveil (`2021 — 2014`)
 * **Colour & fog:** `#eab308` / `#171204` · smart-glass walls · outside: green meadow hills (`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/meadow.jpg`)
 * **Exterior landmarks** (`challenge-one-biosphere`): the Challenge One CubeSat with solar wings orbiting above the hills with a pulsing beacon, and drifting botanical light motes.
-* **Portals:** previous `STEP FORWARD TO 2029 — 2022` · next `STEP BACK TO 2013 — 2006`
+* **Portals:** previous `AVANCER VERS 2029 — 2022` · next `REMONTER VERS 2013 — 2006`
 * **ASTRO's orb on entry:**
   > **ASTRO:** *"2021 to 2014. Back then, the planet was sounding urgent alarms. Yet in laboratories, launchpads, and climate summits, scientists and citizens forged the tools that saved millions of lives."*
 * **The 4 Discoveries:**
-  1. **2021 — Challenge One Satellite & Mars Perseverance** `[Space Innovation]`
-     * *Plaque:* "While NASA's Perseverance rover deployed the first helicopter on Mars, Tunisian engineers launched Challenge One—Tunisia's first domestically built satellite, proving space belongs to every nation."
-  2. **2020 — mRNA Vaccine Breakthrough** `[Biotechnology]`
-     * *Plaque:* "Decades of messenger-RNA research culminated in programmable vaccines developed in record time, halting a global pandemic and opening new treatments for cancer and rare diseases."
-  3. **2016 — AlphaGo & The Deep Learning Revolution** `[Artificial Intelligence]`
-     * *Plaque:* "When a neural network mastered the ancient game of Go through self-play and intuition, it ignited the modern AI era that soon accelerated protein folding and drug discovery."
-  4. **2015 — The Paris Climate Agreement** `[Global Diplomacy]`
-     * *Plaque:* "In a historic moment of global consensus, 196 nations signed the Paris Agreement, committing to limit global warming and accelerate the clean-energy transition."
+  1. **2021 — Satellite Challenge One & Perseverance sur Mars** `[Innovation spatiale]`
+     * *Plaque:* "Tandis que le rover Perseverance de la NASA déployait le premier hélicoptère sur Mars, des ingénieurs tunisiens lançaient Challenge One — le premier satellite conçu en Tunisie, preuve que l'espace appartient à toutes les nations."
+  2. **2020 — La percée des vaccins à ARNm** `[Biotechnologie]`
+     * *Plaque:* "Des décennies de recherche sur l'ARN messager ont abouti à des vaccins programmables développés en un temps record, freinant une pandémie mondiale et ouvrant de nouveaux traitements contre le cancer et les maladies rares."
+  3. **2016 — AlphaGo & la révolution de l'apprentissage profond** `[Intelligence artificielle]`
+     * *Plaque:* "Quand un réseau de neurones a maîtrisé l'antique jeu de go par l'auto-apprentissage et l'intuition, il a lancé l'ère moderne de l'IA qui a bientôt accéléré le repliement des protéines et la découverte de médicaments."
+  4. **2015 — L'Accord de Paris sur le climat** `[Diplomatie mondiale]`
+     * *Plaque:* "Dans un moment historique de consensus mondial, 196 nations ont signé l'Accord de Paris, s'engageant à limiter le réchauffement climatique et à accélérer la transition vers les énergies propres."
 * **Progression:** Temporal Sync reaches **80%**.
 
-### Room 5: The Era of the Spark (`2013 — 2006`)
+### Room 5: L'Ère de l'Étincelle (`2013 — 2006`)
 * **Colour & fog:** `#3b82f6` / `#050b1a` · smart-glass walls · outside: starry night & Milky Way (`https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/rogland_clear_night.jpg`)
 * **Exterior landmarks** (`quantum-constellation`): a constellation network of glowing nodes and links, with pulses travelling between them — peer-to-peer networks and particle tracks at once.
-* **Portals:** previous `STEP FORWARD TO 2021 — 2014` · next `RETURN PORTAL — DECEMBER 3, 2026`
+* **Portals:** previous `AVANCER VERS 2021 — 2014` · next `PORTAIL DE RETOUR — 3 DÉCEMBRE 2026`
 * **ASTRO's orb on entry:**
   > **ASTRO:** *"2013 to 2006. You've reached the beginning. Under this starry sky, physicists decoded the building blocks of matter and life while open digital networks put the world's knowledge in every pocket."*
 * **The 4 Discoveries:**
-  1. **2012 — CRISPR-Cas9 Gene Editing & Higgs Boson** `[Fundamental Science]`
-     * *Plaque:* "In the same landmark year, CERN confirmed the Higgs boson particle while biochemists unveiled CRISPR-Cas9—a precise molecular scissor capable of curing genetic diseases."
-  2. **2011 — Open Civic Tech & Citizen Digital Movements** `[Collective Voice]`
-     * *Plaque:* "Across Tunisia and around the globe, ordinary citizens used open-source mapping, live citizen journalism, and connected networks to demand transparency and shape their own future."
-  3. **2008 — Open Cryptography & Decentralized Networks** `[Digital Architecture]`
-     * *Plaque:* "A nine-page cryptographic whitepaper demonstrated how peer-to-peer networks could verify trust mathematically without a central authority, inspiring decentralized web protocols."
-  4. **2007 — The First Smartphone & Mobile Internet** `[Connected Humanity]`
-     * *Plaque:* "Combining a multi-touch screen, pocket computer, and constant internet access, the modern smartphone connected billions of people to open knowledge, maps, and each other."
+  1. **2012 — Édition génétique CRISPR-Cas9 & boson de Higgs** `[Science fondamentale]`
+     * *Plaque:* "La même année charnière, le CERN a confirmé le boson de Higgs tandis que des biochimistes dévoilaient CRISPR-Cas9 — des ciseaux moléculaires précis capables de guérir des maladies génétiques."
+  2. **2011 — Civic tech ouverte & mouvements citoyens numériques** `[Voix collective]`
+     * *Plaque:* "En Tunisie et partout dans le monde, des citoyens ordinaires ont utilisé la cartographie open source, le journalisme citoyen en direct et les réseaux connectés pour exiger la transparence et façonner leur propre avenir."
+  3. **2008 — Cryptographie ouverte & réseaux décentralisés** `[Architecture numérique]`
+     * *Plaque:* "Un livre blanc cryptographique de neuf pages a montré comment des réseaux pair-à-pair pouvaient vérifier la confiance mathématiquement, sans autorité centrale, inspirant les protocoles du web décentralisé."
+  4. **2007 — Le premier smartphone & l'internet mobile** `[Humanité connectée]`
+     * *Plaque:* "Réunissant écran multitouch, ordinateur de poche et accès permanent à internet, le smartphone moderne a connecté des milliards de personnes au savoir ouvert, aux cartes et les unes aux autres."
 * **Progression:** Temporal Sync reaches **100% (rich, vibrant colour across the entire hall)**.
 
 * **When 3 of 4 are viewed in a hall:**
@@ -174,7 +174,7 @@ One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z
    > **ASTRO:** *"Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up."*
    > **ASTRO:** *"The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."*
 * **Buttons:** `[ REVIEW FULL TIMELINE (LIST VIEW) ]` | `[ JOURNEY AGAIN ]`
-* **Note:** *Fictional museum framing real historical milestones (2006–2026) and speculative futures (2027–2046) for Nuit de l'Info 2026.*
+* **Note:** *Musée fictif présentant de vrais jalons historiques (2006–2026) et des futurs imaginés (2027–2046) pour la Nuit de l'Info 2026.*
 * **Credits:** 3D model *Futuristic Smart Technology Exhibition Hall* (CGTrader), Three.js, GSAP.
 
 ---
@@ -219,46 +219,46 @@ export const astro = {
     "Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up.",
     "The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."
   ],
-  creditsNote: "Fictional museum framing real historical milestones (2006–2026) and speculative futures (2027–2046) for Nuit de l'Info 2026."
+  creditsNote: "Musée fictif présentant de vrais jalons historiques (2006–2026) et des futurs imaginés (2027–2046) pour la Nuit de l'Info 2026."
 };
 
 export const introRoom = {
   id: 'sanctuary',
   years: "2046",
-  name: "Stabilization Chamber — 2046",
+  name: "Chambre de Stabilisation — 2046",
   lightColor: '#e2e8f0',
   fogColor: '#090d16',
   transparentWalls: false,
   largeScreen: {
-    title: "EARTH — YEAR 2046",
-    subtitle: "Biosphere Restored • Clean Fusion Grid • Collective Memory Active"
+    title: "TERRE — ANNÉE 2046",
+    subtitle: "Biosphère restaurée • Réseau de fusion propre • Mémoire collective active"
   },
-  portalNextLabel: "STEP BACK TO 2046 — 2038",
+  portalNextLabel: "REMONTER VERS 2046 — 2038",
   stations: [
     {
       year: "12.03.2026",
-      title: "The Prompt Anomaly",
-      tag: "Origin of the Rift",
-      text: "Logged Query: \"In twenty years, will humanity actually make it—or did we run out of time?\" — Transmitted on December 3, 2026, this single question tore open a twenty-year quantum bridge into the ASTRO Sanctuary."
+      title: "L'Anomalie de la Requête",
+      tag: "Origine de la faille",
+      text: "Requête enregistrée : « Dans vingt ans, l'humanité s'en sera-t-elle vraiment sortie — ou aurons-nous manqué de temps ? » — Transmise le 3 décembre 2026, cette seule question a ouvert un pont quantique de vingt ans jusqu'au Sanctuaire ASTRO."
     },
     {
-      year: "98% DECAY",
-      title: "Memory Erosion",
-      tag: "Quantum Firewall Diagnostic",
-      text: "Corrupted 2026 data blocks are jamming your neural link. Launch the Quantum Firewall Diagnostic to shatter the interference blocks and anchor 20% of your memory per era.",
+      year: "98% DÉGRADATION",
+      title: "Érosion de la Mémoire",
+      tag: "Diagnostic du Pare-feu Quantique",
+      text: "Des blocs de données corrompus de 2026 brouillent votre lien neuronal. Lancez le Diagnostic du Pare-feu Quantique pour briser les blocs d'interférence et ancrer 20 % de votre mémoire par époque.",
       hasCasseSiteTrigger: true
     },
     {
       year: "SYNC 100%",
-      title: "The Neural Shield",
-      tag: "Temporal Survival",
-      text: "Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in."
+      title: "Le Bouclier Neuronal",
+      tag: "Survie temporelle",
+      text: "Alignement de vos ondes cérébrales sur l'horloge atomique de 2046. Votre présence physique dans le sanctuaire est désormais verrouillée."
     },
     {
       year: "2046 → 2006",
-      title: "The Rewind Protocol",
-      tag: "Sequence Engaged",
-      text: "To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open."
+      title: "Le Protocole à Rebours",
+      tag: "Séquence enclenchée",
+      text: "Pour comprendre le monde affiché sur le grand écran, vous devez remonter l'histoire jusqu'en 2006. Le portail vers 2046 — 2038 est ouvert."
     }
   ]
 };
@@ -267,195 +267,195 @@ export const eras = [
   {
     id: 'fulfillment',
     years: "2046 — 2038",
-    name: "The Era of Fulfillment",
+    name: "L'Ère de l'Accomplissement",
     lightColor: '#fbbf24',
     fogColor: '#171408',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/shanghai_bund.jpg",
     exteriorLandmark: "fusion-solar-mars",
-    portalPrevLabel: "RETURN TO 2046 CHAMBER",
-    portalNextLabel: "STEP BACK TO 2037 — 2030",
+    portalPrevLabel: "RETOUR À LA CHAMBRE 2046",
+    portalNextLabel: "REMONTER VERS 2037 — 2030",
     orbLine: "2046 to 2038. Our present day. Look through the glass at the world humanity finally built... before we trace the real milestones that led us here.",
     exhibits: [
       {
         year: 2046,
-        title: "The ASTRO Sanctuary",
-        tag: "Open-Source Collective",
-        text: "This living archive beneath your feet. Built by an international coalition of archivists, engineers, and educators so no generation ever forgets how progress is made."
+        title: "Le Sanctuaire ASTRO",
+        tag: "Collectif open source",
+        text: "Cette archive vivante sous vos pieds. Bâtie par une coalition internationale d'archivistes, d'ingénieurs et d'enseignants pour qu'aucune génération n'oublie comment se construit le progrès."
       },
       {
         year: 2044,
-        title: "First Permanent Mars Research Habitat",
-        tag: "International Crew",
-        text: "Building on decades of robotic scouts and reusable heavy rockets, an international science crew established the first closed-loop botanical habitat on Mars."
+        title: "Premier habitat de recherche permanent sur Mars",
+        tag: "Équipage international",
+        text: "Fort de décennies d'éclaireurs robotiques et de lanceurs lourds réutilisables, un équipage scientifique international a établi sur Mars le premier habitat botanique en circuit fermé."
       },
       {
         year: 2041,
-        title: "Commercial Nuclear Fusion Grid",
-        tag: "Clean Energy Milestone",
-        text: "After half a century of plasma containment breakthroughs, the first commercial fusion plants began feeding abundant, zero-carbon electricity directly into city grids."
+        title: "Réseau commercial de fusion nucléaire",
+        tag: "Jalon de l'énergie propre",
+        text: "Après un demi-siècle d'avancées dans le confinement du plasma, les premières centrales à fusion commerciales ont commencé à alimenter les villes en électricité abondante et décarbonée."
       },
       {
         year: 2038,
-        title: "The Great Green Wall & Saharan Solar Grid",
-        tag: "Planetary Restoration",
-        text: "Spanning across North Africa and the Sahel, millions of hectares of restored agroforestry and utility-scale solar farms halted desertification and powered entire regions."
+        title: "La Grande Muraille Verte & le réseau solaire saharien",
+        tag: "Restauration planétaire",
+        text: "De l'Afrique du Nord au Sahel, des millions d'hectares d'agroforesterie restaurée et de grandes centrales solaires ont stoppé la désertification et alimenté des régions entières."
       }
     ]
   },
   {
     id: 'renewal',
     years: "2037 — 2030",
-    name: "The Era of Renewal",
+    name: "L'Ère du Renouveau",
     lightColor: '#f97316',
     fogColor: '#1a0c04',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kiara_1_dawn.jpg",
     exteriorLandmark: "artemis-moon-outpost",
-    portalPrevLabel: "STEP FORWARD TO 2046 — 2038",
-    portalNextLabel: "STEP BACK TO 2029 — 2022",
+    portalPrevLabel: "AVANCER VERS 2046 — 2038",
+    portalNextLabel: "REMONTER VERS 2029 — 2022",
     orbLine: "2037 to 2030. Now we're stepping backward into the years of renewal—when humanity returned to the Moon, cured once-untreatable injuries, and broke down language barriers.",
     exhibits: [
       {
         year: 2036,
-        title: "Neural Brain-Computer Mobility Restoration",
-        tag: "Medical Breakthrough",
-        text: "Wireless neural interfaces decoded motor-cortex signals directly into robotic limbs and spinal bridges, allowing paralyzed patients to walk and feel touch again."
+        title: "Mobilité restaurée par interface cerveau-machine",
+        tag: "Percée médicale",
+        text: "Des interfaces neuronales sans fil ont traduit les signaux du cortex moteur directement vers des membres robotiques et des ponts médullaires, permettant à des patients paralysés de remarcher et de ressentir le toucher."
       },
       {
         year: 2033,
-        title: "Artemis Lunar South Pole Outpost",
-        tag: "Space Exploration",
-        text: "Using ice deposits discovered inside permanently shadowed craters, humanity built its first continuous lunar research station—a stepping stone for deep-space astronomy."
+        title: "Avant-poste Artemis au pôle Sud lunaire",
+        tag: "Exploration spatiale",
+        text: "Grâce à la glace découverte dans des cratères plongés dans l'ombre éternelle, l'humanité a bâti sa première station de recherche lunaire permanente — un tremplin pour l'astronomie de l'espace lointain."
       },
       {
         year: 2032,
-        title: "Real-Time Universal Speech Translation",
-        tag: "Open AI & Linguistics",
-        text: "Compact, offline neural translators preserved regional dialects while letting people across every continent converse naturally in their native tongues."
+        title: "Traduction vocale universelle en temps réel",
+        tag: "IA ouverte & linguistique",
+        text: "Des traducteurs neuronaux compacts et hors ligne ont préservé les dialectes régionaux tout en permettant aux habitants de tous les continents de converser naturellement dans leur langue maternelle."
       },
       {
         year: 2030,
-        title: "Global Renewable Energy Tipping Point",
-        tag: "Climate Action",
-        text: "Driven by plummeting solar and battery storage costs, clean renewables officially overtook fossil fuels as the world's primary source of electricity."
+        title: "Bascule mondiale vers les renouvelables",
+        tag: "Action climatique",
+        text: "Portées par l'effondrement du coût du solaire et des batteries, les énergies renouvelables ont officiellement dépassé les fossiles comme première source d'électricité au monde."
       }
     ]
   },
   {
     id: 'turning-point',
     years: "2029 — 2022",
-    name: "The Era of the Turning Point",
+    name: "L'Ère de la Bascule",
     lightColor: '#06b6d4',
     fogColor: '#04151a',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cape_hill.jpg",
     exteriorLandmark: "high-seas-webb-booster",
-    portalPrevLabel: "STEP FORWARD TO 2037 — 2030",
-    portalNextLabel: "STEP BACK TO 2021 — 2014",
+    portalPrevLabel: "AVANCER VERS 2037 — 2030",
+    portalNextLabel: "REMONTER VERS 2021 — 2014",
     orbLine: "2029 to 2022. Slow down right here. You're standing in your own decade—the crossroads where humanity protected the high seas, democratized education, and looked deeper into the cosmos than ever before.",
     exhibits: [
       {
         year: 2029,
-        title: "Global High Seas Biodiversity Treaty",
-        tag: "Ocean Stewardship",
-        text: "Ratified to protect thirty percent of the world's oceans, the UN High Seas Treaty established vast marine sanctuaries and satellite-monitored fishing corridors."
+        title: "Traité mondial sur la biodiversité en haute mer",
+        tag: "Protection des océans",
+        text: "Ratifié pour protéger trente pour cent des océans, le Traité de l'ONU sur la haute mer a créé de vastes sanctuaires marins et des corridors de pêche surveillés par satellite."
       },
       {
         year: 2026,
-        title: "Open-Source AI Tutors in Rural Classrooms",
-        tag: "Education for All",
-        text: "Lightweight, offline-capable educational AI models deployed onto low-cost solar devices gave students in underserved regions personalized tutoring in math, coding, and science."
+        title: "Tuteurs IA open source dans les écoles rurales",
+        tag: "Éducation pour tous",
+        text: "Des modèles d'IA éducatifs légers et utilisables hors ligne, installés sur des appareils solaires à bas coût, ont offert aux élèves des régions défavorisées un tutorat personnalisé en mathématiques, programmation et sciences."
       },
       {
         year: 2024,
-        title: "First Reusable Super-Heavy Booster Catch",
-        tag: "Aerospace Engineering",
-        text: "For the first time in history, a twenty-story orbital rocket booster returned from the edge of space and was caught mid-air by its launch tower—slashing the cost of reaching orbit."
+        title: "Premier rattrapage d'un propulseur super-lourd réutilisable",
+        tag: "Ingénierie aérospatiale",
+        text: "Pour la première fois de l'histoire, un propulseur orbital haut de vingt étages est revenu des confins de l'espace et a été rattrapé en vol par sa tour de lancement — réduisant drastiquement le coût d'accès à l'orbite."
       },
       {
         year: 2022,
-        title: "James Webb Space Telescope First Deep Field",
-        tag: "Astrophysics",
-        text: "Unfolding a gold-plated mirror 1.5 million kilometers from Earth, the James Webb Space Telescope captured infrared light from the earliest galaxies formed after the Big Bang."
+        title: "Premier champ profond du télescope James Webb",
+        tag: "Astrophysique",
+        text: "En déployant un miroir doré à 1,5 million de kilomètres de la Terre, le télescope spatial James Webb a capté la lumière infrarouge des toutes premières galaxies nées après le Big Bang."
       }
     ]
   },
   {
     id: 'awakening',
     years: "2021 — 2014",
-    name: "The Era of Awakening",
+    name: "L'Ère de l'Éveil",
     lightColor: '#eab308',
     fogColor: '#171204',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/meadow.jpg",
     exteriorLandmark: "challenge-one-biosphere",
-    portalPrevLabel: "STEP FORWARD TO 2029 — 2022",
-    portalNextLabel: "STEP BACK TO 2013 — 2006",
+    portalPrevLabel: "AVANCER VERS 2029 — 2022",
+    portalNextLabel: "REMONTER VERS 2013 — 2006",
     orbLine: "2021 to 2014. Back then, the planet was sounding urgent alarms. Yet in laboratories, launchpads, and climate summits, scientists and citizens forged the tools that saved millions of lives.",
     exhibits: [
       {
         year: 2021,
-        title: "Challenge One Satellite & Mars Perseverance",
-        tag: "Space Innovation",
-        text: "While NASA's Perseverance rover deployed the first helicopter on Mars, Tunisian engineers launched Challenge One—Tunisia's first domestically built satellite, proving space belongs to every nation."
+        title: "Satellite Challenge One & Perseverance sur Mars",
+        tag: "Innovation spatiale",
+        text: "Tandis que le rover Perseverance de la NASA déployait le premier hélicoptère sur Mars, des ingénieurs tunisiens lançaient Challenge One — le premier satellite conçu en Tunisie, preuve que l'espace appartient à toutes les nations."
       },
       {
         year: 2020,
-        title: "mRNA Vaccine Breakthrough",
-        tag: "Biotechnology",
-        text: "Decades of messenger-RNA research culminated in programmable vaccines developed in record time, halting a global pandemic and opening new treatments for cancer and rare diseases."
+        title: "La percée des vaccins à ARNm",
+        tag: "Biotechnologie",
+        text: "Des décennies de recherche sur l'ARN messager ont abouti à des vaccins programmables développés en un temps record, freinant une pandémie mondiale et ouvrant de nouveaux traitements contre le cancer et les maladies rares."
       },
       {
         year: 2016,
-        title: "AlphaGo & The Deep Learning Revolution",
-        tag: "Artificial Intelligence",
-        text: "When a neural network mastered the ancient game of Go through self-play and intuition, it ignited the modern AI era that soon accelerated protein folding and drug discovery."
+        title: "AlphaGo & la révolution de l'apprentissage profond",
+        tag: "Intelligence artificielle",
+        text: "Quand un réseau de neurones a maîtrisé l'antique jeu de go par l'auto-apprentissage et l'intuition, il a lancé l'ère moderne de l'IA qui a bientôt accéléré le repliement des protéines et la découverte de médicaments."
       },
       {
         year: 2015,
-        title: "The Paris Climate Agreement",
-        tag: "Global Diplomacy",
-        text: "In a historic moment of global consensus, 196 nations signed the Paris Agreement, committing to limit global warming and accelerate the clean-energy transition."
+        title: "L'Accord de Paris sur le climat",
+        tag: "Diplomatie mondiale",
+        text: "Dans un moment historique de consensus mondial, 196 nations ont signé l'Accord de Paris, s'engageant à limiter le réchauffement climatique et à accélérer la transition vers les énergies propres."
       }
     ]
   },
   {
     id: 'spark',
     years: "2013 — 2006",
-    name: "The Era of the Spark",
+    name: "L'Ère de l'Étincelle",
     lightColor: '#3b82f6',
     fogColor: '#050b1a',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/rogland_clear_night.jpg",
     exteriorLandmark: "quantum-constellation",
-    portalPrevLabel: "STEP FORWARD TO 2021 — 2014",
-    portalNextLabel: "RETURN PORTAL — DECEMBER 3, 2026",
+    portalPrevLabel: "AVANCER VERS 2021 — 2014",
+    portalNextLabel: "PORTAIL DE RETOUR — 3 DÉCEMBRE 2026",
     orbLine: "2013 to 2006. You've reached the beginning. Under this starry sky, physicists decoded the building blocks of matter and life while open digital networks put the world's knowledge in every pocket.",
     exhibits: [
       {
         year: 2012,
-        title: "CRISPR-Cas9 Gene Editing & Higgs Boson",
-        tag: "Fundamental Science",
-        text: "In the same landmark year, CERN confirmed the Higgs boson particle while biochemists unveiled CRISPR-Cas9—a precise molecular scissor capable of curing genetic diseases."
+        title: "Édition génétique CRISPR-Cas9 & boson de Higgs",
+        tag: "Science fondamentale",
+        text: "La même année charnière, le CERN a confirmé le boson de Higgs tandis que des biochimistes dévoilaient CRISPR-Cas9 — des ciseaux moléculaires précis capables de guérir des maladies génétiques."
       },
       {
         year: 2011,
-        title: "Open Civic Tech & Citizen Digital Movements",
-        tag: "Collective Voice",
-        text: "Across Tunisia and around the globe, ordinary citizens used open-source mapping, live citizen journalism, and connected networks to demand transparency and shape their own future."
+        title: "Civic tech ouverte & mouvements citoyens numériques",
+        tag: "Voix collective",
+        text: "En Tunisie et partout dans le monde, des citoyens ordinaires ont utilisé la cartographie open source, le journalisme citoyen en direct et les réseaux connectés pour exiger la transparence et façonner leur propre avenir."
       },
       {
         year: 2008,
-        title: "Open Cryptography & Decentralized Networks",
-        tag: "Digital Architecture",
-        text: "A nine-page cryptographic whitepaper demonstrated how peer-to-peer networks could verify trust mathematically without a central authority, inspiring decentralized web protocols."
+        title: "Cryptographie ouverte & réseaux décentralisés",
+        tag: "Architecture numérique",
+        text: "Un livre blanc cryptographique de neuf pages a montré comment des réseaux pair-à-pair pouvaient vérifier la confiance mathématiquement, sans autorité centrale, inspirant les protocoles du web décentralisé."
       },
       {
         year: 2007,
-        title: "The First Smartphone & Mobile Internet",
-        tag: "Connected Humanity",
-        text: "Combining a multi-touch screen, pocket computer, and constant internet access, the modern smartphone connected billions of people to open knowledge, maps, and each other."
+        title: "Le premier smartphone & l'internet mobile",
+        tag: "Humanité connectée",
+        text: "Réunissant écran multitouch, ordinateur de poche et accès permanent à internet, le smartphone moderne a connecté des milliards de personnes au savoir ouvert, aux cartes et les unes aux autres."
       }
     ]
   }

@@ -826,7 +826,7 @@ export class Borne {
     drawBrackets(g, 14, 14, w - 28, h - 28, 36, accent, 5);
     g.fillStyle = accent;
     g.font = `700 24px ${FONT.mono}`;
-    g.fillText(`STABILIZATION TERMINAL // 0${this.data.borne}`, 40, 66);
+    g.fillText(`TERMINAL DE STABILISATION // 0${this.data.borne}`, 40, 66);
     g.font = `54px ${FONT.display}`;
     g.fillStyle = '#e5e7eb';
     g.fillText(this.data.year, 40, 156, 560);
@@ -845,10 +845,10 @@ export class Borne {
     if (ok) {
       drawBox(g, 40, 344, 30, accent, true);
       drawCheck(g, 44, 348, 22, '#05070c', 4);
-      g.fillText('ACTIVATED', 86, 370);
+      g.fillText('ACTIVÉ', 86, 370);
     } else {
       if (Math.floor(t * 2) % 2 === 0) drawChevron(g, 40, 346, 26, accent);
-      g.fillText('PRESS E TO ACTIVATE', 76, 370);
+      g.fillText('APPUYEZ SUR E POUR ACTIVER', 76, 370);
     }
     this.tex.needsUpdate = true;
   }

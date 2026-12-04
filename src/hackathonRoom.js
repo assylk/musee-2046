@@ -159,7 +159,7 @@ export function buildHackathonRoom() {
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 1.4), new THREE.MeshBasicMaterial({
     map: textTexture([
       { text: "NUIT DE L'INFO 2026", size: 112, font: FONT.display, y: 140, fill: '#c4b5fd' },
-      { text: '3 → 4 DÉCEMBRE · CODE UNTIL SUNRISE', size: 40, font: FONT.mono, y: 220, fill: '#67e8f9' },
+      { text: '3 → 4 DÉCEMBRE · CODER JUSQU\'AU LEVER DU SOLEIL', size: 40, font: FONT.mono, y: 220, fill: '#67e8f9' },
     ], 1440, 280), toneMapped: false,
   }));
   banner.position.set(-16.9, FLOOR + 2.2, 0);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // First-person player: WASD / arrows + mouse look (pointer lock) on desktop,
-// virtual joystick + drag-to-look on touch screens. Collision is done with
+// swipe between checkpoints + drag-to-look on touch screens. Collision is done with
 // short horizontal raycasts against the current hall (see `colliders`).
 
 const EYE = 1.65;
@@ -31,6 +31,8 @@ export class Player {
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.joy = new THREE.Vector2(); // touch joystick, -1..1
+    this.railMode = this.touch; // touch: swipe between checkpoints instead of the joystick
+    this.onSwipe = null; // (dir: 1 | -1) => void
 
     this._ray = new THREE.Raycaster();
     this._ray.firstHitOnly = true; // three-mesh-bvh fast path
@@ -102,6 +104,11 @@ export class Player {
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy, -1.3, 1.3);
   }
 
+  // Touch: phones/tablets move between checkpoints (see the rail in main.js).
+  //  - vertical swipe  → onSwipe(+1 forward / -1 back), like scrolling a page
+  //  - horizontal drag → look around
+  //  - tap             → interact
+  // With `railMode` off, the old virtual joystick (left half) is used instead.
   _bindTouch() {
     const joyEl = document.createElement('div');
     joyEl.id = 'joystick';
@@ -110,12 +117,13 @@ export class Player {
     const knob = joyEl.firstChild;
     let joyId = null, lookId = null;
     const joyOrigin = new THREE.Vector2();
+    const start = new THREE.Vector2();
     const last = new THREE.Vector2();
-    let tapStart = 0, moved = 0;
+    let tapStart = 0, moved = 0, axis = null; // axis: null | 'look' | 'swipe'
 
     this.dom.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
-      if (e.clientX < innerWidth * 0.45 && joyId === null) {
+      if (!this.railMode && e.clientX < innerWidth * 0.45 && joyId === null) {
         joyId = e.pointerId;
         joyOrigin.set(e.clientX, e.clientY);
         joyEl.style.left = `${e.clientX}px`;
@@ -123,9 +131,11 @@ export class Player {
         joyEl.classList.add('on');
       } else if (lookId === null) {
         lookId = e.pointerId;
-        last.set(e.clientX, e.clientY);
+        start.set(e.clientX, e.clientY);
+        last.copy(start);
         tapStart = performance.now();
         moved = 0;
+        axis = this.railMode ? null : 'look';
       }
     });
     this.dom.addEventListener('pointermove', (e) => {
@@ -137,7 +147,11 @@ export class Player {
       } else if (e.pointerId === lookId) {
         const dx = e.clientX - last.x, dy = e.clientY - last.y;
         moved += Math.abs(dx) + Math.abs(dy);
-        this.look(dx * 0.005, dy * 0.005);
+        if (!axis && moved > 10) {
+          const tx = Math.abs(e.clientX - start.x), ty = Math.abs(e.clientY - start.y);
+          axis = ty > tx * 1.2 ? 'swipe' : 'look';
+        }
+        if (axis === 'look' && this.enabled) this.look(dx * 0.005, this.railMode ? dy * 0.003 : dy * 0.005);
         last.set(e.clientX, e.clientY);
       }
     });
@@ -149,7 +163,10 @@ export class Player {
         joyEl.classList.remove('on');
       } else if (e.pointerId === lookId) {
         lookId = null;
-        if (moved < 12 && performance.now() - tapStart < 300) this.onInteract?.();
+        const dy = e.clientY - start.y;
+        if (e.type === 'pointerup' && axis === 'swipe' && Math.abs(dy) > 40) this.onSwipe?.(dy < 0 ? 1 : -1);
+        else if (e.type === 'pointerup' && moved < 12 && performance.now() - tapStart < 300) this.onInteract?.();
+        axis = null;
       }
     };
     this.dom.addEventListener('pointerup', end);

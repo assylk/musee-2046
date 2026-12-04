@@ -1,0 +1,55 @@
+# Musée 2046 — production on the opto VPS (behind the existing nginx-proxy)
+#
+# Same pattern as the other apps in /srv/opto/apps: the container joins the
+# external `proxy` network, and nginx-proxy + acme-companion route
+# https://musee.opto.tn to it and issue/renew the Let's Encrypt certificate
+# from the VIRTUAL_HOST / LETSENCRYPT_HOST variables below.
+#
+# On the server, in /srv/opto/apps/musee:
+#   cp .env.example .env      # fill INWORLD_API_KEY (+ check LETSENCRYPT_EMAIL)
+#   docker login              # chkassyl/nuit-dinfo is a private repository
+#   docker compose up -d
+#
+# Update to a newly pushed image:
+#   docker compose pull && docker compose up -d
+
+services:
+  musee:
+    image: chkassyl/nuit-dinfo:musee
+    container_name: musee-2046
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - INWORLD_API_KEY=${INWORLD_API_KEY:?set INWORLD_API_KEY in .env}
+      - INWORLD_VOICE_ID=${INWORLD_VOICE_ID:-}
+      - INWORLD_TTS_LANGUAGE=${INWORLD_TTS_LANGUAGE:-}
+      # nginx-proxy / acme-companion
+      - VIRTUAL_HOST=${MUSEE_DOMAIN:-musee.opto.tn}
+      - VIRTUAL_PORT=8080
+      - LETSENCRYPT_HOST=${MUSEE_DOMAIN:-musee.opto.tn}
+      - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL:?set LETSENCRYPT_EMAIL in .env}
+    # healthcheck comes from the image (GET /healthz)
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

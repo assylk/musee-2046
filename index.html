@@ -1,154 +1,208 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Museum of Human Achievements — 2046</title>
-    <meta name="description" content="Nuit de l'Info 2026: walk backward through the Museum of Human Achievements, from 2046 to 2006." />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Audiowide&family=Roboto:wght@300;400;500;700&display=swap" />
-    <link rel="stylesheet" href="/src/style.css" />
-  </head>
-  <body>
-    <!-- WebGL view (the temporal sync filter is applied in CSS) -->
-    <canvas id="webgl" aria-label="3D view of the museum"></canvas>
-    <div id="interference" aria-hidden="true"></div>
+<html lang="fr">
 
-    <!-- ===================== ENTRANCE (procedural museum flight) ===================== -->
-    <canvas id="intro-webgl" aria-hidden="true" hidden></canvas>
-    <div class="film-grain" aria-hidden="true" hidden></div>
-    <main id="museum-intro" class="intro" tabindex="-1" aria-label="Museum entrance" hidden>
-      <p class="intro__status" aria-live="polite">Scroll, swipe or use ↑ ↓ to enter</p>
-    </main>
-    <div class="intro-bar" aria-hidden="true"><div id="intro-progress"></div></div>
-    <button id="intro-skip" type="button" class="chip">Skip intro <kbd>Space</kbd></button>
-    <!-- First-spawn awakening: eyelids (see src/awakening.js) -->
-    <div id="eyelids" aria-hidden="true" hidden>
-      <div class="lid-vignette"></div>
-      <div class="lid lid--top"></div>
-      <div class="lid lid--bottom"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Musée des Réussites de l'Humanité — 2046</title>
+  <meta name="description"
+    content="Nuit de l'Info 2026 : remontez le temps à travers le Musée des Réussites de l'Humanité, de 2046 à 2006." />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Anonymous+Pro:wght@400;700&family=Audiowide&family=Roboto:wght@300;400;500;700&display=swap" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body>
+  <!-- WebGL view (the temporal sync filter is applied in CSS) -->
+  <canvas id="webgl" aria-label="Vue 3D du musée"></canvas>
+  <div id="interference" aria-hidden="true"></div>
+
+  <!-- ===================== ENTRANCE (procedural museum flight) ===================== -->
+  <canvas id="intro-webgl" aria-hidden="true" hidden></canvas>
+  <div class="film-grain" aria-hidden="true" hidden></div>
+  <main id="museum-intro" class="intro" tabindex="-1" aria-label="Museum entrance" lang="en" hidden>
+    <p class="intro__status" aria-live="polite">Scroll, swipe or use ↑ ↓ to enter</p>
+  </main>
+  <div class="intro-bar" aria-hidden="true">
+    <div id="intro-progress"></div>
+  </div>
+  <button id="intro-skip" type="button" class="chip" lang="en">Skip intro <kbd>Space</kbd></button>
+  <!-- First-spawn awakening: eyelids (see src/awakening.js) -->
+  <div id="eyelids" aria-hidden="true" hidden>
+    <div class="lid-vignette"></div>
+    <div class="lid lid--top"></div>
+    <div class="lid lid--bottom"></div>
+  </div>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="fade" aria-hidden="true"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" aria-live="polite">
+    <div id="topbar">
+      <button id="btn-tour" class="chip" aria-controls="tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="4" height="4" />
+          <rect x="9.5" y="2.5" width="4" height="4" />
+          <rect x="2.5" y="9.5" width="4" height="4" />
+          <rect x="9.5" y="9.5" width="4" height="4" />
+        </svg><span>Visite guidée</span><kbd>V</kbd></button>
+      <button id="btn-casse" class="chip chip--alert" aria-haspopup="dialog" aria-controls="casse-site-modal"><svg
+          class="ico" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 1.5l1.6 4.1 4.4.3-3.4 2.8 1.1 4.3L8 10.6 4.3 13l1.1-4.3L2 5.9l4.4-.3z" />
+        </svg><span>Casse-Site</span></button>
+      <button id="btn-sound" class="chip" aria-pressed="true"><svg class="ico ico-on" viewBox="0 0 16 16"
+          aria-hidden="true">
+          <path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" />
+          <path d="M10.8 5.6a3.4 3.4 0 010 4.8M12.6 3.8a6 6 0 010 8.4" />
+        </svg><svg class="ico ico-off" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" />
+          <path d="M10.5 6l4 4M14.5 6l-4 4" />
+        </svg><span>Son</span><kbd>M</kbd></button>
     </div>
-    <div id="flash" aria-hidden="true"></div>
-    <div id="fade" aria-hidden="true"></div>
-
-    <!-- ===================== HUD ===================== -->
-    <div id="hud" aria-live="polite">
-      <div id="topbar">
-        <button id="btn-tour" class="chip" aria-controls="tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="4" height="4"/><rect x="9.5" y="2.5" width="4" height="4"/><rect x="2.5" y="9.5" width="4" height="4"/><rect x="9.5" y="9.5" width="4" height="4"/></svg><span>Guided tour</span><kbd>V</kbd></button>
-        <button id="btn-casse" class="chip chip--alert" aria-haspopup="dialog" aria-controls="casse-site-modal"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l1.6 4.1 4.4.3-3.4 2.8 1.1 4.3L8 10.6 4.3 13l1.1-4.3L2 5.9l4.4-.3z"/></svg><span>Casse-Site</span></button>
-        <button id="btn-sound" class="chip" aria-pressed="true"><svg class="ico ico-on" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.8 5.6a3.4 3.4 0 010 4.8M12.6 3.8a6 6 0 010 8.4"/></svg><svg class="ico ico-off" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M10.5 6l4 4M14.5 6l-4 4"/></svg><span>Sound</span><kbd>M</kbd></button>
-      </div>
-      <div id="chrono">
-        <div id="chrono-years">2046</div>
-        <div id="chrono-title"></div>
-        <div id="chrono-count"></div>
-      </div>
-      <div id="sync" class="panel" role="meter" aria-label="Temporal sync" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-        <div class="sync-label">TEMPORAL SYNC <span id="sync-value">0%</span></div>
-        <div class="sync-bar"><div id="sync-fill"></div></div>
-      </div>
+    <div id="chrono">
+      <div id="chrono-years">2046</div>
+      <div id="chrono-title"></div>
+      <div id="chrono-count"></div>
     </div>
-    <div id="crosshair" aria-hidden="true"></div>
-    <div id="prompt" class="panel" aria-hidden="true"></div>
-    <div id="controls-hint" class="panel"></div>
-    <div id="mouse-hint">Click to steer with the mouse · Esc to release</div>
-    <div id="toast" class="panel" role="status" aria-live="polite"></div>
-    <div id="room-title" aria-hidden="true"></div>
-
-    <!-- Guide subtitles -->
-    <div id="subtitles" role="status" aria-live="polite" lang="fr">
-      <span class="sub-who">ATLAS</span>
-      <p class="sub-text"></p>
-    </div>
-
-    <!-- Exhibit plaque (semantic HTML, screen-reader friendly) -->
-    <div id="card" class="panel" role="dialog" aria-modal="true" aria-labelledby="card-title">
-      <img class="card-img" alt="" hidden />
-      <p class="card-year"></p>
-      <p class="card-tag"></p>
-      <h2 class="card-title" id="card-title"></h2>
-      <p class="card-text"></p>
-      <p class="card-extra"></p>
-      <button class="card-action" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5L3.5 9h4L7 14.5 12.5 7h-4z"/></svg><span></span></button>
-      <p class="card-close"></p>
-    </div>
-
-    <!-- Quantum Firewall Diagnostic Console (Casse-Site) — src/casseSite.js -->
-    <div id="casse-site-modal" role="dialog" aria-modal="true" aria-labelledby="casse-title" aria-hidden="true" hidden>
-      <div class="casse-window">
-        <header class="casse-bar">
-          <div class="casse-badge">
-            <span class="casse-dot" aria-hidden="true"></span>
-            <span id="casse-title">ASTRO DIAGNOSTIC CONSOLE // MODULE: CASSE-SITE FIREWALL PURGE</span>
-            <span class="casse-state">STATUS: INTERFERENCE DETECTED</span>
-          </div>
-          <div class="casse-controls">
-            <a id="casse-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4"/></svg><span>Open in new tab</span></a>
-            <button id="casse-complete" class="chip chip--primary" type="button"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg><span>Purge complete — sync memory</span></button>
-            <button id="casse-bypass" class="chip" type="button" aria-label="Bypass: close the diagnostic console"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg><span>Bypass</span><kbd>Esc</kbd></button>
-          </div>
-        </header>
-        <div class="casse-frame"></div>
+    <div id="sync" class="panel" role="meter" aria-label="Synchronisation temporelle" aria-valuemin="0" aria-valuemax="100"
+      aria-valuenow="0">
+      <div class="sync-label">SYNC TEMPORELLE <span id="sync-value">0%</span></div>
+      <div class="sync-bar">
+        <div id="sync-fill"></div>
       </div>
     </div>
+    <!-- Touch screens: stops along the hall (swipe up / down) — see the rail in src/main.js -->
+    <nav id="rail" aria-label="Points de passage" hidden>
+      <button id="rail-prev" class="chip chip--icon" type="button" aria-label="Point précédent"><svg class="ico"
+          viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.5 10l4.5-4.5 4.5 4.5" />
+        </svg></button>
+      <ol id="rail-dots"></ol>
+      <button id="rail-next" class="chip chip--icon" type="button" aria-label="Point suivant"><svg class="ico"
+          viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.5 6l4.5 4.5 4.5-4.5" />
+        </svg></button>
+    </nav>
+    <p id="rail-label" aria-live="polite"></p>
+  </div>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="prompt" class="panel" aria-hidden="true"></div>
+  <div id="controls-hint" class="panel"></div>
+  <div id="mouse-hint">Cliquez pour diriger à la souris · Échap pour libérer</div>
+  <div id="toast" class="panel" role="status" aria-live="polite"></div>
+  <div id="room-title" aria-hidden="true"></div>
 
-    <!-- Quick guided tour -->
-    <aside id="tour" aria-label="Quick guided tour" aria-hidden="true">
-      <header>
-        <h2>Quick guided tour</h2>
-        <button id="tour-close" class="chip chip--icon" aria-label="Close the guided tour"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-      </header>
-      <p class="tour-intro">Jump straight to any room, or read its plaques without walking.</p>
-      <ol id="tour-list"></ol>
-    </aside>
+  <!-- Guide subtitles -->
+  <div id="subtitles" role="status" aria-live="polite" lang="fr">
+    <span class="sub-who">ATLAS</span>
+    <p class="sub-text"></p>
+  </div>
 
-    <!-- ===================== PROLOGUE ===================== -->
-    <section id="prologue" aria-label="Prologue">
-      <div class="terminal">
-        <p class="term-head">TERMINAL // UNKNOWN-AI v0.9 — 12.03.2026 23:59:59 UTC</p>
-        <form id="term-form" autocomplete="off">
-          <p class="term-label">Ask a question into the unknown...</p>
-          <p class="term-row"><span class="term-caret">&gt;</span> <span id="term-query" aria-live="polite"></span><span class="term-cursor" aria-hidden="true"></span></p>
-          <div class="term-send" hidden>
-            <button id="transmit" type="submit">[ TRANSMIT QUERY ]</button>
-            <span class="term-hint">or press ENTER</span>
-          </div>
-        </form>
-        <div id="term-script" aria-live="polite"></div>
-        <button id="enter" disabled>[ ENTER THE SANCTUARY ]</button>
-        <p id="load-status" class="term-hint">Loading the sanctuary…</p>
-        <p class="term-controls">WASD / ZQSD or arrows: move · Mouse (optional): look · E: examine · V: guided tour</p>
-      </div>
-    </section>
+  <!-- Exhibit plaque (semantic HTML, screen-reader friendly) -->
+  <div id="card" class="panel" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <img class="card-img" alt="" hidden />
+    <p class="card-year"></p>
+    <p class="card-tag"></p>
+    <h2 class="card-title" id="card-title"></h2>
+    <p class="card-text"></p>
+    <p class="card-extra"></p>
+    <button class="card-action" type="button" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M9 1.5L3.5 9h4L7 14.5 12.5 7h-4z" />
+      </svg><span></span></button>
+    <p class="card-close"></p>
+  </div>
 
-    <!-- ===================== FINALE ===================== -->
-    <section id="finale" aria-label="Finale">
-      <div id="finale-warp" aria-hidden="true"></div>
-      <div class="finale-inner">
-        <div id="finale-lines" aria-live="polite" lang="fr"></div>
-        <div id="finale-cta">
-          <div class="cta-row">
-            <button id="btn-timeline">[ REVIEW FULL TIMELINE (LIST VIEW) ]</button>
-            <button id="btn-restart">[ JOURNEY AGAIN ]</button>
-          </div>
-          <p class="signature"><span>Team</span> Justice League</p>
+  <!-- Quantum Firewall Diagnostic Console (Casse-Site) — src/casseSite.js -->
+  <div id="casse-site-modal" role="dialog" aria-modal="true" aria-labelledby="casse-title" aria-hidden="true" hidden>
+    <div class="casse-window">
+      <header class="casse-bar">
+        <div class="casse-badge">
+          <span class="casse-dot" aria-hidden="true"></span>
+          <span id="casse-title">CONSOLE DE DIAGNOSTIC ASTRO // MODULE : PURGE DU PARE-FEU CASSE-SITE</span>
+          <span class="casse-state">ÉTAT : INTERFÉRENCE DÉTECTÉE</span>
         </div>
-      </div>
-    </section>
+        <div class="casse-controls">
+          <a id="casse-newtab" class="chip" target="_blank" rel="noopener noreferrer"><svg class="ico"
+              viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M9.5 2.5h4v4M13.5 2.5L7 9M12 9.5v4H2.5V4h4" />
+            </svg><span>Ouvrir dans un nouvel onglet</span></a>
+          <button id="casse-complete" class="chip chip--primary" type="button"><svg class="ico" viewBox="0 0 16 16"
+              aria-hidden="true">
+              <path d="M3 8.5l3.2 3L13 4.5" />
+            </svg><span>Purge terminée — synchroniser la mémoire</span></button>
+          <button id="casse-bypass" class="chip" type="button" aria-label="Contourner : fermer la console de diagnostic"><svg
+              class="ico" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+            </svg><span>Contourner</span><kbd>Échap</kbd></button>
+        </div>
+      </header>
+      <div class="casse-frame"></div>
+    </div>
+  </div>
 
-    <!-- Timeline (list view) -->
-    <section id="timeline" aria-label="Timeline 2006 — 2046">
-      <div class="timeline-inner">
-        <header>
-          <h2>Timeline 2006 — 2046</h2>
-          <button id="timeline-close" class="chip chip--icon" aria-label="Close the timeline"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
-        </header>
-        <ol id="timeline-list"></ol>
-      </div>
-    </section>
+  <!-- Quick guided tour -->
+  <aside id="tour" aria-label="Visite guidée rapide" aria-hidden="true">
+    <header>
+      <h2>Visite guidée rapide</h2>
+      <button id="tour-close" class="chip chip--icon" aria-label="Fermer la visite guidée"><svg class="ico"
+          viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+        </svg></button>
+    </header>
+    <p class="tour-intro">Rendez-vous directement dans une salle, ou lisez ses plaques sans marcher.</p>
+    <ol id="tour-list"></ol>
+  </aside>
 
-    <script type="module" src="/src/main.js"></script>
-  </body>
+  <!-- ===================== PROLOGUE ===================== -->
+  <section id="prologue" aria-label="Prologue" lang="en">
+    <div class="terminal">
+      <form id="term-form" autocomplete="off">
+        <p class="term-label">Ask a question into the unknown...</p>
+        <p class="term-row"><span class="term-caret">&gt;</span> <span id="term-query" aria-live="polite"></span><span
+            class="term-cursor" aria-hidden="true"></span></p>
+        <div class="term-send" hidden>
+          <button id="transmit" type="submit">[ TRANSMIT QUERY ]</button>
+          <span class="term-hint">or press ENTER</span>
+        </div>
+      </form>
+      <div id="term-script" aria-live="polite"></div>
+      <button id="enter" disabled>[ ENTER THE SANCTUARY ]</button>
+      <p id="load-status" class="term-hint">Loading the sanctuary…</p>
+    </div>
+  </section>
+
+  <!-- ===================== FINALE ===================== -->
+  <section id="finale" aria-label="Final">
+    <div id="finale-warp" aria-hidden="true"></div>
+    <div class="finale-inner">
+      <div id="finale-lines" aria-live="polite" lang="fr"></div>
+      <div id="finale-cta">
+        <div class="cta-row">
+          <button id="btn-timeline">[ REVOIR TOUTE LA CHRONOLOGIE (LISTE) ]</button>
+          <button id="btn-restart">[ REFAIRE LE VOYAGE ]</button>
+        </div>
+        <p class="signature"><span>Équipe</span> Justice League</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Timeline (list view) -->
+  <section id="timeline" aria-label="Chronologie 2006 — 2046">
+    <div class="timeline-inner">
+      <header>
+        <h2>Chronologie 2006 — 2046</h2>
+        <button id="timeline-close" class="chip chip--icon" aria-label="Fermer la chronologie"><svg class="ico"
+            viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+          </svg></button>
+      </header>
+      <ol id="timeline-list"></ol>
+    </div>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
 </html>

@@ -35,46 +35,46 @@ export const astro = {
     "Now you have the answer to the question you typed in 2026. That world in 2046 wasn't built by miracles. It was built by scientists, dreamers, and ordinary people who refused to give up.",
     "The rift to December 3, 2026 is closing behind you. You're home now... go build what you just saw."
   ],
-  creditsNote: "Fictional museum framing real historical milestones (2006–2026) and speculative futures (2027–2046) for Nuit de l'Info 2026."
+  creditsNote: "Musée fictif présentant de vrais jalons historiques (2006–2026) et des futurs imaginés (2027–2046) pour la Nuit de l'Info 2026."
 };
 
 export const introRoom = {
   id: 'sanctuary',
   years: "2046",
-  name: "Stabilization Chamber — 2046",
+  name: "Chambre de Stabilisation — 2046",
   lightColor: '#e2e8f0',
   fogColor: '#090d16',
   transparentWalls: false,
   largeScreen: {
-    title: "EARTH — YEAR 2046",
-    subtitle: "Biosphere Restored • Clean Fusion Grid • Collective Memory Active"
+    title: "TERRE — ANNÉE 2046",
+    subtitle: "Biosphère restaurée • Réseau de fusion propre • Mémoire collective active"
   },
-  portalNextLabel: "STEP BACK TO 2046 — 2038",
+  portalNextLabel: "REMONTER VERS 2046 — 2038",
   stations: [
     {
       year: "12.03.2026",
-      title: "The Prompt Anomaly",
-      tag: "Origin of the Rift",
-      text: "Logged Query: \"In twenty years, will humanity actually make it—or did we run out of time?\" — Transmitted on December 3, 2026, this single question tore open a twenty-year quantum bridge into the ASTRO Sanctuary."
+      title: "L'Anomalie de la Requête",
+      tag: "Origine de la faille",
+      text: "Requête enregistrée : « Dans vingt ans, l'humanité s'en sera-t-elle vraiment sortie — ou aurons-nous manqué de temps ? » — Transmise le 3 décembre 2026, cette seule question a ouvert un pont quantique de vingt ans jusqu'au Sanctuaire ASTRO."
     },
     {
-      year: "98% DECAY",
-      title: "Memory Erosion",
-      tag: "Quantum Firewall Diagnostic",
-      text: "Corrupted 2026 data blocks are jamming your neural link. Launch the Quantum Firewall Diagnostic to shatter the interference blocks and anchor 20% of your memory per era.",
+      year: "98% DÉGRADATION",
+      title: "Érosion de la Mémoire",
+      tag: "Diagnostic du Pare-feu Quantique",
+      text: "Des blocs de données corrompus de 2026 brouillent votre lien neuronal. Lancez le Diagnostic du Pare-feu Quantique pour briser les blocs d'interférence et ancrer 20 % de votre mémoire par époque.",
       hasCasseSiteTrigger: true
     },
     {
       year: "SYNC 100%",
-      title: "The Neural Shield",
-      tag: "Temporal Survival",
-      text: "Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in."
+      title: "Le Bouclier Neuronal",
+      tag: "Survie temporelle",
+      text: "Alignement de vos ondes cérébrales sur l'horloge atomique de 2046. Votre présence physique dans le sanctuaire est désormais verrouillée."
     },
     {
       year: "2046 → 2006",
-      title: "The Rewind Protocol",
-      tag: "Sequence Engaged",
-      text: "To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open."
+      title: "Le Protocole à Rebours",
+      tag: "Séquence enclenchée",
+      text: "Pour comprendre le monde affiché sur le grand écran, vous devez remonter l'histoire jusqu'en 2006. Le portail vers 2046 — 2038 est ouvert."
     }
   ]
 };
@@ -83,195 +83,195 @@ export const eras = [
   {
     id: 'fulfillment',
     years: "2046 — 2038",
-    name: "The Era of Fulfillment",
+    name: "L'Ère de l'Accomplissement",
     lightColor: '#fbbf24',
     fogColor: '#171408',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/shanghai_bund.jpg",
     exteriorLandmark: "fusion-solar-mars",
-    portalPrevLabel: "RETURN TO 2046 CHAMBER",
-    portalNextLabel: "STEP BACK TO 2037 — 2030",
+    portalPrevLabel: "RETOUR À LA CHAMBRE 2046",
+    portalNextLabel: "REMONTER VERS 2037 — 2030",
     orbLine: "2046 to 2038. Our present day. Look through the glass at the world humanity finally built... before we trace the real milestones that led us here.",
     exhibits: [
       {
         year: 2046,
-        title: "The ASTRO Sanctuary",
-        tag: "Open-Source Collective",
-        text: "This living archive beneath your feet. Built by an international coalition of archivists, engineers, and educators so no generation ever forgets how progress is made."
+        title: "Le Sanctuaire ASTRO",
+        tag: "Collectif open source",
+        text: "Cette archive vivante sous vos pieds. Bâtie par une coalition internationale d'archivistes, d'ingénieurs et d'enseignants pour qu'aucune génération n'oublie comment se construit le progrès."
       },
       {
         year: 2044,
-        title: "First Permanent Mars Research Habitat",
-        tag: "International Crew",
-        text: "Building on decades of robotic scouts and reusable heavy rockets, an international science crew established the first closed-loop botanical habitat on Mars."
+        title: "Premier habitat de recherche permanent sur Mars",
+        tag: "Équipage international",
+        text: "Fort de décennies d'éclaireurs robotiques et de lanceurs lourds réutilisables, un équipage scientifique international a établi sur Mars le premier habitat botanique en circuit fermé."
       },
       {
         year: 2041,
-        title: "Commercial Nuclear Fusion Grid",
-        tag: "Clean Energy Milestone",
-        text: "After half a century of plasma containment breakthroughs, the first commercial fusion plants began feeding abundant, zero-carbon electricity directly into city grids."
+        title: "Réseau commercial de fusion nucléaire",
+        tag: "Jalon de l'énergie propre",
+        text: "Après un demi-siècle d'avancées dans le confinement du plasma, les premières centrales à fusion commerciales ont commencé à alimenter les villes en électricité abondante et décarbonée."
       },
       {
         year: 2038,
-        title: "The Great Green Wall & Saharan Solar Grid",
-        tag: "Planetary Restoration",
-        text: "Spanning across North Africa and the Sahel, millions of hectares of restored agroforestry and utility-scale solar farms halted desertification and powered entire regions."
+        title: "La Grande Muraille Verte & le réseau solaire saharien",
+        tag: "Restauration planétaire",
+        text: "De l'Afrique du Nord au Sahel, des millions d'hectares d'agroforesterie restaurée et de grandes centrales solaires ont stoppé la désertification et alimenté des régions entières."
       }
     ]
   },
   {
     id: 'renewal',
     years: "2037 — 2030",
-    name: "The Era of Renewal",
+    name: "L'Ère du Renouveau",
     lightColor: '#f97316',
     fogColor: '#1a0c04',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/kiara_1_dawn.jpg",
     exteriorLandmark: "artemis-moon-outpost",
-    portalPrevLabel: "STEP FORWARD TO 2046 — 2038",
-    portalNextLabel: "STEP BACK TO 2029 — 2022",
+    portalPrevLabel: "AVANCER VERS 2046 — 2038",
+    portalNextLabel: "REMONTER VERS 2029 — 2022",
     orbLine: "2037 to 2030. Now we're stepping backward into the years of renewal—when humanity returned to the Moon, cured once-untreatable injuries, and broke down language barriers.",
     exhibits: [
       {
         year: 2036,
-        title: "Neural Brain-Computer Mobility Restoration",
-        tag: "Medical Breakthrough",
-        text: "Wireless neural interfaces decoded motor-cortex signals directly into robotic limbs and spinal bridges, allowing paralyzed patients to walk and feel touch again."
+        title: "Mobilité restaurée par interface cerveau-machine",
+        tag: "Percée médicale",
+        text: "Des interfaces neuronales sans fil ont traduit les signaux du cortex moteur directement vers des membres robotiques et des ponts médullaires, permettant à des patients paralysés de remarcher et de ressentir le toucher."
       },
       {
         year: 2033,
-        title: "Artemis Lunar South Pole Outpost",
-        tag: "Space Exploration",
-        text: "Using ice deposits discovered inside permanently shadowed craters, humanity built its first continuous lunar research station—a stepping stone for deep-space astronomy."
+        title: "Avant-poste Artemis au pôle Sud lunaire",
+        tag: "Exploration spatiale",
+        text: "Grâce à la glace découverte dans des cratères plongés dans l'ombre éternelle, l'humanité a bâti sa première station de recherche lunaire permanente — un tremplin pour l'astronomie de l'espace lointain."
       },
       {
         year: 2032,
-        title: "Real-Time Universal Speech Translation",
-        tag: "Open AI & Linguistics",
-        text: "Compact, offline neural translators preserved regional dialects while letting people across every continent converse naturally in their native tongues."
+        title: "Traduction vocale universelle en temps réel",
+        tag: "IA ouverte & linguistique",
+        text: "Des traducteurs neuronaux compacts et hors ligne ont préservé les dialectes régionaux tout en permettant aux habitants de tous les continents de converser naturellement dans leur langue maternelle."
       },
       {
         year: 2030,
-        title: "Global Renewable Energy Tipping Point",
-        tag: "Climate Action",
-        text: "Driven by plummeting solar and battery storage costs, clean renewables officially overtook fossil fuels as the world's primary source of electricity."
+        title: "Bascule mondiale vers les renouvelables",
+        tag: "Action climatique",
+        text: "Portées par l'effondrement du coût du solaire et des batteries, les énergies renouvelables ont officiellement dépassé les fossiles comme première source d'électricité au monde."
       }
     ]
   },
   {
     id: 'turning-point',
     years: "2029 — 2022",
-    name: "The Era of the Turning Point",
+    name: "L'Ère de la Bascule",
     lightColor: '#06b6d4',
     fogColor: '#04151a',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/cape_hill.jpg",
     exteriorLandmark: "high-seas-webb-booster",
-    portalPrevLabel: "STEP FORWARD TO 2037 — 2030",
-    portalNextLabel: "STEP BACK TO 2021 — 2014",
+    portalPrevLabel: "AVANCER VERS 2037 — 2030",
+    portalNextLabel: "REMONTER VERS 2021 — 2014",
     orbLine: "2029 to 2022. Slow down right here. You're standing in your own decade—the crossroads where humanity protected the high seas, democratized education, and looked deeper into the cosmos than ever before.",
     exhibits: [
       {
         year: 2029,
-        title: "Global High Seas Biodiversity Treaty",
-        tag: "Ocean Stewardship",
-        text: "Ratified to protect thirty percent of the world's oceans, the UN High Seas Treaty established vast marine sanctuaries and satellite-monitored fishing corridors."
+        title: "Traité mondial sur la biodiversité en haute mer",
+        tag: "Protection des océans",
+        text: "Ratifié pour protéger trente pour cent des océans, le Traité de l'ONU sur la haute mer a créé de vastes sanctuaires marins et des corridors de pêche surveillés par satellite."
       },
       {
         year: 2026,
-        title: "Open-Source AI Tutors in Rural Classrooms",
-        tag: "Education for All",
-        text: "Lightweight, offline-capable educational AI models deployed onto low-cost solar devices gave students in underserved regions personalized tutoring in math, coding, and science."
+        title: "Tuteurs IA open source dans les écoles rurales",
+        tag: "Éducation pour tous",
+        text: "Des modèles d'IA éducatifs légers et utilisables hors ligne, installés sur des appareils solaires à bas coût, ont offert aux élèves des régions défavorisées un tutorat personnalisé en mathématiques, programmation et sciences."
       },
       {
         year: 2024,
-        title: "First Reusable Super-Heavy Booster Catch",
-        tag: "Aerospace Engineering",
-        text: "For the first time in history, a twenty-story orbital rocket booster returned from the edge of space and was caught mid-air by its launch tower—slashing the cost of reaching orbit."
+        title: "Premier rattrapage d'un propulseur super-lourd réutilisable",
+        tag: "Ingénierie aérospatiale",
+        text: "Pour la première fois de l'histoire, un propulseur orbital haut de vingt étages est revenu des confins de l'espace et a été rattrapé en vol par sa tour de lancement — réduisant drastiquement le coût d'accès à l'orbite."
       },
       {
         year: 2022,
-        title: "James Webb Space Telescope First Deep Field",
-        tag: "Astrophysics",
-        text: "Unfolding a gold-plated mirror 1.5 million kilometers from Earth, the James Webb Space Telescope captured infrared light from the earliest galaxies formed after the Big Bang."
+        title: "Premier champ profond du télescope James Webb",
+        tag: "Astrophysique",
+        text: "En déployant un miroir doré à 1,5 million de kilomètres de la Terre, le télescope spatial James Webb a capté la lumière infrarouge des toutes premières galaxies nées après le Big Bang."
       }
     ]
   },
   {
     id: 'awakening',
     years: "2021 — 2014",
-    name: "The Era of Awakening",
+    name: "L'Ère de l'Éveil",
     lightColor: '#eab308',
     fogColor: '#171204',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/meadow.jpg",
     exteriorLandmark: "challenge-one-biosphere",
-    portalPrevLabel: "STEP FORWARD TO 2029 — 2022",
-    portalNextLabel: "STEP BACK TO 2013 — 2006",
+    portalPrevLabel: "AVANCER VERS 2029 — 2022",
+    portalNextLabel: "REMONTER VERS 2013 — 2006",
     orbLine: "2021 to 2014. Back then, the planet was sounding urgent alarms. Yet in laboratories, launchpads, and climate summits, scientists and citizens forged the tools that saved millions of lives.",
     exhibits: [
       {
         year: 2021,
-        title: "Challenge One Satellite & Mars Perseverance",
-        tag: "Space Innovation",
-        text: "While NASA's Perseverance rover deployed the first helicopter on Mars, Tunisian engineers launched Challenge One—Tunisia's first domestically built satellite, proving space belongs to every nation."
+        title: "Satellite Challenge One & Perseverance sur Mars",
+        tag: "Innovation spatiale",
+        text: "Tandis que le rover Perseverance de la NASA déployait le premier hélicoptère sur Mars, des ingénieurs tunisiens lançaient Challenge One — le premier satellite conçu en Tunisie, preuve que l'espace appartient à toutes les nations."
       },
       {
         year: 2020,
-        title: "mRNA Vaccine Breakthrough",
-        tag: "Biotechnology",
-        text: "Decades of messenger-RNA research culminated in programmable vaccines developed in record time, halting a global pandemic and opening new treatments for cancer and rare diseases."
+        title: "La percée des vaccins à ARNm",
+        tag: "Biotechnologie",
+        text: "Des décennies de recherche sur l'ARN messager ont abouti à des vaccins programmables développés en un temps record, freinant une pandémie mondiale et ouvrant de nouveaux traitements contre le cancer et les maladies rares."
       },
       {
         year: 2016,
-        title: "AlphaGo & The Deep Learning Revolution",
-        tag: "Artificial Intelligence",
-        text: "When a neural network mastered the ancient game of Go through self-play and intuition, it ignited the modern AI era that soon accelerated protein folding and drug discovery."
+        title: "AlphaGo & la révolution de l'apprentissage profond",
+        tag: "Intelligence artificielle",
+        text: "Quand un réseau de neurones a maîtrisé l'antique jeu de go par l'auto-apprentissage et l'intuition, il a lancé l'ère moderne de l'IA qui a bientôt accéléré le repliement des protéines et la découverte de médicaments."
       },
       {
         year: 2015,
-        title: "The Paris Climate Agreement",
-        tag: "Global Diplomacy",
-        text: "In a historic moment of global consensus, 196 nations signed the Paris Agreement, committing to limit global warming and accelerate the clean-energy transition."
+        title: "L'Accord de Paris sur le climat",
+        tag: "Diplomatie mondiale",
+        text: "Dans un moment historique de consensus mondial, 196 nations ont signé l'Accord de Paris, s'engageant à limiter le réchauffement climatique et à accélérer la transition vers les énergies propres."
       }
     ]
   },
   {
     id: 'spark',
     years: "2013 — 2006",
-    name: "The Era of the Spark",
+    name: "L'Ère de l'Étincelle",
     lightColor: '#3b82f6',
     fogColor: '#050b1a',
     transparentWalls: true,
     outsidePanorama: "https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/rogland_clear_night.jpg",
     exteriorLandmark: "quantum-constellation",
-    portalPrevLabel: "STEP FORWARD TO 2021 — 2014",
-    portalNextLabel: "RETURN PORTAL — DECEMBER 3, 2026",
+    portalPrevLabel: "AVANCER VERS 2021 — 2014",
+    portalNextLabel: "PORTAIL DE RETOUR — 3 DÉCEMBRE 2026",
     orbLine: "2013 to 2006. You've reached the beginning. Under this starry sky, physicists decoded the building blocks of matter and life while open digital networks put the world's knowledge in every pocket.",
     exhibits: [
       {
         year: 2012,
-        title: "CRISPR-Cas9 Gene Editing & Higgs Boson",
-        tag: "Fundamental Science",
-        text: "In the same landmark year, CERN confirmed the Higgs boson particle while biochemists unveiled CRISPR-Cas9—a precise molecular scissor capable of curing genetic diseases."
+        title: "Édition génétique CRISPR-Cas9 & boson de Higgs",
+        tag: "Science fondamentale",
+        text: "La même année charnière, le CERN a confirmé le boson de Higgs tandis que des biochimistes dévoilaient CRISPR-Cas9 — des ciseaux moléculaires précis capables de guérir des maladies génétiques."
       },
       {
         year: 2011,
-        title: "Open Civic Tech & Citizen Digital Movements",
-        tag: "Collective Voice",
-        text: "Across Tunisia and around the globe, ordinary citizens used open-source mapping, live citizen journalism, and connected networks to demand transparency and shape their own future."
+        title: "Civic tech ouverte & mouvements citoyens numériques",
+        tag: "Voix collective",
+        text: "En Tunisie et partout dans le monde, des citoyens ordinaires ont utilisé la cartographie open source, le journalisme citoyen en direct et les réseaux connectés pour exiger la transparence et façonner leur propre avenir."
       },
       {
         year: 2008,
-        title: "Open Cryptography & Decentralized Networks",
-        tag: "Digital Architecture",
-        text: "A nine-page cryptographic whitepaper demonstrated how peer-to-peer networks could verify trust mathematically without a central authority, inspiring decentralized web protocols."
+        title: "Cryptographie ouverte & réseaux décentralisés",
+        tag: "Architecture numérique",
+        text: "Un livre blanc cryptographique de neuf pages a montré comment des réseaux pair-à-pair pouvaient vérifier la confiance mathématiquement, sans autorité centrale, inspirant les protocoles du web décentralisé."
       },
       {
         year: 2007,
-        title: "The First Smartphone & Mobile Internet",
-        tag: "Connected Humanity",
-        text: "Combining a multi-touch screen, pocket computer, and constant internet access, the modern smartphone connected billions of people to open knowledge, maps, and each other."
+        title: "Le premier smartphone & l'internet mobile",
+        tag: "Humanité connectée",
+        text: "Réunissant écran multitouch, ordinateur de poche et accès permanent à internet, le smartphone moderne a connecté des milliards de personnes au savoir ouvert, aux cartes et les unes aux autres."
       }
     ]
   }

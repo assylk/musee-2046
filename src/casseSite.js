@@ -61,7 +61,7 @@ export function createCasseConsole({ reducedMotion, onOpen, onClose }) {
     }
     iframe = document.createElement('iframe');
     iframe.src = url;
-    iframe.title = 'Quantum Firewall Diagnostic — Casse-Site';
+    iframe.title = 'Diagnostic du Pare-feu Quantique — Casse-Site';
     iframe.allow = 'autoplay; fullscreen';
     iframe.setAttribute('allowfullscreen', '');
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
@@ -69,7 +69,7 @@ export function createCasseConsole({ reducedMotion, onOpen, onClose }) {
   }
 
   function setStatus(done) {
-    status.textContent = done ? 'STATUS: PURGE COMPLETE' : 'STATUS: INTERFERENCE DETECTED';
+    status.textContent = done ? 'ÉTAT : PURGE TERMINÉE' : 'ÉTAT : INTERFÉRENCE DÉTECTÉE';
     status.classList.toggle('is-done', done);
   }
 
