@@ -1,0 +1,29 @@
+# Keep the build context small and secrets out of the image.
+.git
+.gitignore
+node_modules
+dist
+.vercel
+
+# secrets (pass INWORLD_API_KEY at run time instead)
+.env
+.env.*
+!.env.example
+
+# source assets & tooling not needed to build the site
+*.blend
+*.blend1
+.claude
+.agents
+skills-lock.json
+_debug.html
+viewer.html
+scripts
+api
+PLAN.MD
+SCENARIO.md
+*.md
+Dockerfile
+docker-compose.yml
+.dockerignore
+models-src

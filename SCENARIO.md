@@ -53,6 +53,7 @@ One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z
 * **Opening monologue:**
   > **ASTRO:** *"Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary."*
   > **ASTRO:** *"You asked whether humanity would make it. Look up at that screen behind me. That is Earth in the year 2046. We made it."*
+  > **ASTRO:** *"And that blur in your eyes? That's your 2026 mind rejecting a future it hasn't lived yet. Every terminal you activate will clear a quarter of the haze."*
   > **ASTRO:** *"Now, I need you to listen carefully. Your mind wasn't made for a jump like this. Without an anchor, your memories of this place are going to slip right through your fingers."*
   > **ASTRO:** *"Walk around this chamber and activate the four stabilization terminals. Steady yourself first... and then I'll show you how we got here."*
 
@@ -64,7 +65,9 @@ One exhibition hall model (`/models/hall.glb`) is cloned **6 times** along the Z
 | 3 | `SYNC 100%` | **The Neural Shield** | Temporal Survival | Aligning your brainwaves to the atomic clock of 2046. Your physical presence in the sanctuary is now locked in. |
 | 4 | `2046 → 2006` | **The Rewind Protocol** | Sequence Engaged | To understand the world on that main screen, you have to trace the story backward to 2006. The portal to 2046 — 2038 is open. |
 
-* Each terminal clears 25% of the blur. **When all 4 are active:**
+* Each terminal clears 25% of the blur. **After the first terminal:**
+  > **ASTRO:** *"Feel that? The haze is already lifting. Three more terminals, and you'll see this place clearly."*
+* **When all 4 are active:**
   > **ASTRO:** *"Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark."*
 * **Exit portal:** `STEP BACK TO 2046 — 2038`
 
@@ -202,10 +205,12 @@ export const astro = {
   room0Opening: [
     "Easy now. Take a breath. You just crossed twenty years in a single heartbeat... from December 3, 2026, straight into my sanctuary.",
     "You asked whether humanity would make it. Look up at that screen behind me. That is Earth in the year 2046. We made it.",
+    "And that blur in your eyes? That's your 2026 mind rejecting a future it hasn't lived yet. Every terminal you activate will clear a quarter of the haze.",
     "Now, I need you to listen carefully. Your mind wasn't made for a jump like this. Without an anchor, your memories of this place are going to slip right through your fingers.",
     "Walk around this chamber and activate the four stabilization terminals. Steady yourself first... and then I'll show you how we got here."
   ],
   room0Unlocked: "Your consciousness is anchored. The rift is open. To understand how this world came to be, you must walk backward through time... all the way to the very first spark.",
+  blurLifting: "Feel that? The haze is already lifting. Three more terminals, and you'll see this place clearly.",
   oneLeftHint: "One archive remains in the dark... Step closer. Every milestone you reawaken pulls your mind closer to the truth.",
   // [integration] Astro's reaction after the Casse-Site purge (Terminal 2)
   firewallCleared: "Firewall cleared. Corrupted 2026 blocks purged—your vision is sharpening.",
@@ -455,4 +460,32 @@ export const eras = [
     ]
   }
 ];
+
+// French subtitles for Astro. The voice stays in English (the lines above);
+// what's shown on screen comes from here, in the same order/structure.
+export const subtitlesFr = {
+  room0Opening: [
+    "Doucement. Respirez. Vous venez de traverser vingt ans en un seul battement de cœur... du 3 décembre 2026 jusque dans mon sanctuaire.",
+    "Vous vous demandiez si l'humanité allait s'en sortir. Levez les yeux vers l'écran derrière moi. Voici la Terre en 2046. Nous avons réussi.",
+    "Et ce flou dans vos yeux ? C'est votre esprit de 2026 qui rejette un futur qu'il n'a pas encore vécu. Chaque terminal que vous activez dissipera un quart de ce voile.",
+    "Maintenant, écoutez-moi bien. Votre esprit n'est pas fait pour un tel saut. Sans point d'ancrage, vos souvenirs de cet endroit vont vous filer entre les doigts.",
+    "Parcourez cette chambre et activez les quatre terminaux de stabilisation. Stabilisez-vous d'abord... ensuite, je vous montrerai comment nous en sommes arrivés là."
+  ],
+  room0Unlocked: "Votre conscience est ancrée. La faille est ouverte. Pour comprendre comment ce monde est né, vous devez remonter le temps... jusqu'à la toute première étincelle.",
+  blurLifting: "Vous le sentez ? Le voile se dissipe déjà. Encore trois terminaux, et vous verrez cet endroit clairement.",
+  oneLeftHint: "Une archive reste encore dans l'ombre... Approchez-vous. Chaque étape que vous réveillez rapproche votre esprit de la vérité.",
+  firewallCleared: "Pare-feu neutralisé. Les blocs corrompus de 2026 sont purgés — votre vision s'éclaircit.",
+  finale: [
+    "Vous êtes remonté jusqu'à la première étincelle de 2006. Votre mémoire est intacte à cent pour cent — pas un seul détail perdu.",
+    "Vous avez maintenant la réponse à la question tapée en 2026. Ce monde de 2046 n'est pas né de miracles. Il a été bâti par des scientifiques, des rêveurs et des gens ordinaires qui ont refusé d'abandonner.",
+    "La faille vers le 3 décembre 2026 se referme derrière vous. Vous êtes de retour chez vous... allez construire ce que vous venez de voir."
+  ],
+  orbLines: [
+    "De 2046 à 2038. Notre présent. Regardez à travers la vitre le monde que l'humanité a enfin bâti... avant de remonter les vraies étapes qui nous y ont menés.",
+    "De 2037 à 2030. Nous remontons maintenant les années du renouveau — quand l'humanité est retournée sur la Lune, a guéri des blessures autrefois incurables et a fait tomber les barrières de la langue.",
+    "De 2029 à 2022. Ralentissez ici. Vous êtes dans votre propre décennie — le carrefour où l'humanité a protégé la haute mer, démocratisé l'éducation et regardé plus loin dans le cosmos que jamais.",
+    "De 2021 à 2014. À l'époque, la planète lançait des alertes urgentes. Pourtant, dans les laboratoires, sur les pas de tir et dans les sommets pour le climat, scientifiques et citoyens ont forgé les outils qui ont sauvé des millions de vies.",
+    "De 2013 à 2006. Vous voici au commencement. Sous ce ciel étoilé, des physiciens ont décodé les briques de la matière et du vivant, pendant que les réseaux numériques ouverts mettaient le savoir du monde dans chaque poche."
+  ]
+};
 ```

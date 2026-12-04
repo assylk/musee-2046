@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ASTRO — the sanctuary's guide, as a standing hologram (public/models/astro.glb).
 //
@@ -23,7 +24,8 @@ const VOICE_GLOW = 2.4; // added at full voice level
 /** Load the model once; resolves to null if it's missing or broken. */
 export async function loadAstro() {
   try {
-    const gltf = await new GLTFLoader().loadAsync(ASTRO_URL);
+    // astro.glb is optimized (meshopt geometry + WebP textures, see models-src/)
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(ASTRO_URL);
     return gltf.scene;
   } catch (err) {
     console.warn(`[musee] ${ASTRO_URL} could not be loaded — keeping the procedural hologram.`, err?.message ?? err);

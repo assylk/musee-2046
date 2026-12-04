@@ -3,7 +3,7 @@
 // sending text. Bump TTS_VERSION when the voice or the script changes, so
 // browsers and the CDN don't keep the old audio.
 
-export const TTS_VERSION = 4;
+export const TTS_VERSION = 5;
 
 /** kind: 'm' (room line, r = room index), 'f' (finale) or 'c' (cue) */
 export const lineId = (kind, r, k) => `${kind}${r}-${k}`;

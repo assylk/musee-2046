@@ -75,7 +75,9 @@ ${astro.room0Opening.map(say).join('\n')}
 | :--- | :--- | :--- | :--- | :--- |
 ${introRoom.stations.map((s, i) => `| ${i + 1} | \`${s.year}\` | **${s.title}** | ${s.tag} | ${s.text.replace(/\|/g, '\\|')} |`).join('\n')}
 
-* Each terminal clears 25% of the blur. **When all 4 are active:**
+* Each terminal clears 25% of the blur. **After the first terminal:**
+${say(astro.blurLifting)}
+* **When all 4 are active:**
 ${say(astro.room0Unlocked)}
 * **Exit portal:** \`${introRoom.portalNextLabel}\`
 

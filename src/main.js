@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, GUIDE_NAME, INITIAL_PROMPT, RETURN_WORLD, RETURN_SOUND } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, GUIDE_NAME, subtitleFor, INITIAL_PROMPT, RETURN_WORLD, RETURN_SOUND } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
@@ -123,7 +124,7 @@ function stripHall(root) {
 
 async function loadHallTemplate() {
   try {
-    const gltf = await new GLTFLoader().loadAsync(HALL_URL);
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(HALL_URL); // ready for an optimized hall too
     console.info(`[musee] Loaded ${HALL_URL}`);
     stripHall(gltf.scene);
     return gltf.scene;
@@ -843,6 +844,10 @@ function consult(room, ex) {
 
   if (room.data.kind === 'stabilization') {
     updateFx(); // each terminal clears a quarter of the memory blur
+    // first terminal: Astro confirms the blur is lifting (the Casse-Site one has its own line)
+    if (room.viewed === 1 && room.index === state.room && !ex.data.hasCasseSiteTrigger) {
+      setTimeout(() => { if (state.room === room.index && !room.complete) narrator.say([CUES.blurLifting], room.mnemo); }, 900);
+    }
     if (ex.data.effect === 'shield') {
       state.shield = true;
       if (room.index === state.room) toast('Neural shield active — your vision is steadying.');
@@ -1253,7 +1258,7 @@ ui.termForm.addEventListener('submit', async (e) => {
   audio.init(); // user gesture: we may now play sound
   entranceSound.preload(); // decode the entrance samples while the prologue types
   narrator.voice.attachAnalyser(audio.ctx); // ASTRO's glow follows his voice
-  narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint, CUES.firewallCleared]); // Astro's voice, ready for the spawn
+  narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint, CUES.firewallCleared, CUES.blurLifting]); // Astro's voice, ready for the spawn
   // the question stays on screen; the send row and the cursor go away
   ui.termSend.hidden = true;
   ui.termForm.querySelector('.term-cursor').hidden = true;
@@ -1453,7 +1458,7 @@ async function startFinale({ fromLight = false } = {}) {
     p.dataset.who = GUIDE_NAME.toUpperCase();
     ui.finaleLines.append(p);
     const spoken = narrator.speak(line);
-    await typeLine(p, line, 32);
+    await typeLine(p, subtitleFor(line), 32); // French text, English voice
     await Promise.race([spoken, new Promise((r) => setTimeout(r, line.length * 110 + 8000))]);
     await new Promise((r) => setTimeout(r, 700));
   }

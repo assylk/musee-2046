@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { MnemoVoice } from './voice.js';
+import { subtitleFor } from './rooms.js';
 
 // MNÉMO — the museum's guide. A translucent blue-white hologram (scanlines,
 // slow levitation) in the Stabilisation Chamber, and a floating orb in every
@@ -216,12 +217,13 @@ export class Narrator {
       }
 
       const typed = { n: 0 };
-      const typeDur = Math.min(line.length * 0.028, 3.2);
+      const shown = subtitleFor(line); // French on screen, English in the voice
+      const typeDur = Math.min(shown.length * 0.028, 3.2);
       gsap.to(typed, {
-        n: line.length, duration: typeDur, ease: 'none',
-        onUpdate: () => { if (token === this._token) this.textEl.textContent = line.slice(0, Math.round(typed.n)); },
+        n: shown.length, duration: typeDur, ease: 'none',
+        onUpdate: () => { if (token === this._token) this.textEl.textContent = shown.slice(0, Math.round(typed.n)); },
       });
-      const minShow = typeDur * 1000 + 1400 + line.length * 25;
+      const minShow = typeDur * 1000 + 1400 + shown.length * 25;
       const start = performance.now();
       const wait = () => {
         if (token !== this._token) return resolve();

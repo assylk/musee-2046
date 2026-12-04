@@ -6,3 +6,6 @@ dist
 .env.local
 .env.*.local
 .vercel
+
+# full-resolution model sources (optimized copies live in public/models)
+models-src/

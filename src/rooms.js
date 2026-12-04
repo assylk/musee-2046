@@ -5,7 +5,7 @@
 // ROOMS[0] is the Stabilization Chamber (2046), ROOMS[1..5] the era halls,
 // walked backward in time (2046 → 2006). Each is a clone of hall.glb.
 
-import { astro, introRoom, eras, GUIDE_NAME, CASSE_SITE } from './scenario.js';
+import { astro, introRoom, eras, GUIDE_NAME, CASSE_SITE, subtitlesFr } from './scenario.js';
 
 export { GUIDE_NAME, CASSE_SITE };
 
@@ -15,8 +15,18 @@ export const PROLOGUE_SCRIPT = astro.prologue;
 export const FINALE_LINES = astro.finale;
 export const CREDITS_NOTE = astro.creditsNote;
 /** Extra guide cues: Room 0 unlocked, and one discovery left in a hall. */
-export const CUES = { room0Unlocked: astro.room0Unlocked, oneLeftHint: astro.oneLeftHint, firewallCleared: astro.firewallCleared };
+export const CUES = { room0Unlocked: astro.room0Unlocked, oneLeftHint: astro.oneLeftHint, firewallCleared: astro.firewallCleared, blurLifting: astro.blurLifting };
 export const EARTH_SCREEN = introRoom.largeScreen;
+
+// Astro speaks English; his subtitles are French (subtitlesFr in scenario.js).
+const SUBTITLES = new Map();
+const pair = (en, fr) => { if (en && fr) SUBTITLES.set(en, fr); };
+astro.room0Opening.forEach((en, k) => pair(en, subtitlesFr.room0Opening[k]));
+astro.finale.forEach((en, k) => pair(en, subtitlesFr.finale[k]));
+eras.forEach((era, k) => pair(era.orbLine, subtitlesFr.orbLines[k]));
+['room0Unlocked', 'oneLeftHint', 'firewallCleared', 'blurLifting'].forEach((key) => pair(astro[key], subtitlesFr[key]));
+/** On-screen (French) text for a spoken (English) line. */
+export const subtitleFor = (line) => SUBTITLES.get(line) ?? line;
 
 const hex = (css) => parseInt(css.replace('#', ''), 16);
 

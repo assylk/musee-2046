@@ -1,0 +1,17 @@
+# docker compose up --build   →   http://localhost:8080
+# INWORLD_API_KEY (and the optional INWORLD_* overrides) are read from .env.
+services:
+  musee:
+    build:
+      context: .
+      args:
+        VITE_CASSE_SITE_URL: ${VITE_CASSE_SITE_URL:-}
+    image: musee-2046:latest
+    ports:
+      - "8080:8080"
+    environment:
+      INWORLD_API_KEY: ${INWORLD_API_KEY:-}
+      INWORLD_VOICE_ID: ${INWORLD_VOICE_ID:-}
+      INWORLD_TTS_LANGUAGE: ${INWORLD_TTS_LANGUAGE:-}
+    read_only: true
+    restart: unless-stopped
