@@ -746,40 +746,32 @@ body.touch #mouse-hint { display: none; }
 .intro {
   position: fixed;
   left: clamp(1.25rem, 5vw, 5rem);
-  bottom: clamp(1.5rem, 7vh, 5rem);
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
   z-index: 5;
-  width: min(44rem, calc(100vw - 2.5rem));
+  width: min(32rem, calc(100vw - 10rem));
   pointer-events: none;
-  color: var(--text);
+  color: #f5f7f8;
   text-shadow: 0 2px 24px #000;
 }
 .intro:focus { outline: none; }
-.intro__eyebrow { margin-bottom: var(--s-3); font: 700 12px/1 var(--font-mono); letter-spacing: 0.28em; text-transform: uppercase; color: #83ffad; }
-.intro h1 { max-width: 14ch; font: 400 clamp(2.1rem, 5.4vw, 5rem)/1.04 var(--font-display); letter-spacing: 0.01em; }
-.intro__status { margin-top: var(--s-4); font: 400 clamp(0.85rem, 1.4vw, 1rem)/1.5 var(--font-mono); color: #d8e0e3; }
-.intro__actions { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-4); font: 400 13px/1.4 var(--font-ui); color: #d8e0e3; }
-#start-tour {
-  pointer-events: auto;
-  height: 44px;
-  padding: 0 var(--s-5);
-  border: 1px solid #83ffad;
-  border-radius: var(--radius);
-  background: #83ffad;
-  font: 700 13px/1 var(--font-mono);
-  letter-spacing: 0.14em;
+/* observatory entrance: a single scroll hint (from codex/observatory-entrance) */
+.intro__status {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: fit-content;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  color: #f6ecd9;
+  background: linear-gradient(90deg, rgba(8, 14, 14, 0.88), rgba(8, 14, 14, 0.37));
+  border-left: 2px solid #c8a476;
+  font: 650 clamp(0.72rem, 1.2vw, 0.82rem)/1.4 var(--font-mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #04070d;
-  cursor: pointer;
-  transition: color 0.15s, background 0.15s, transform 0.15s;
 }
-#start-tour:hover:not(:disabled) { color: #fff; background: #10251a; transform: translateY(-2px); }
-#start-tour:disabled { cursor: default; }
 .intro-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; height: 3px; background: rgba(255, 255, 255, 0.08); opacity: 0; pointer-events: none; }
-#intro-progress { height: 100%; background: #83ffad; transform-origin: left; transform: scaleX(0); }
+#intro-progress { height: 100%; background: linear-gradient(90deg, #a77d49, #ffe2aa); transform-origin: left; transform: scaleX(0); }
 #intro-skip { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 6; opacity: 0; visibility: hidden; }
-@media (max-width: 640px) {
-  .intro__actions { align-items: flex-start; flex-direction: column; gap: var(--s-2); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   #interference, #prologue.glitch, .term-cursor, .card-action, .casse-dot { animation: none; }

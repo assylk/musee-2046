@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildArmillary, makeSkyChart, makeWalkwayMap } from './observatory.js';
 
 export const ROOM_SIZE = Object.freeze({ width: 12, depth: 20 });
 export const CORRIDOR_LENGTH = 4;
@@ -234,7 +235,7 @@ function createScreenTexture(item, config, maxAnisotropy) {
   return texture;
 }
 
-function createExhibitScreens(config, maxAnisotropy, resources) {
+function createExhibitScreens(config, maxAnisotropy, resources, entrance) {
   const screens = [];
   const screenGeometry = new THREE.PlaneGeometry(3.5, 1.75);
   const frameGeometry = new THREE.PlaneGeometry(3.72, 1.97);
@@ -245,7 +246,8 @@ function createExhibitScreens(config, maxAnisotropy, resources) {
 
   config.items.forEach((item, index) => {
     const side = index % 2 === 0 ? -1 : 1;
-    const z = 5 - index * 5;
+    // Keep each screen and its pool wholly on the gallery side of the facade.
+    const z = entrance ? -3.65 - Math.floor(index / 2) * 4.3 : 5 - index * 5;
     const texture = createScreenTexture(item, config, maxAnisotropy);
     const screenMaterial = new THREE.MeshBasicMaterial({
       map: texture,
@@ -274,8 +276,8 @@ function createExhibitScreens(config, maxAnisotropy, resources) {
     const display = new THREE.Group();
     display.name = `${config.id}_${item.year}_Display`;
     display.position.set(side * 5.78, Math.min(config.mood.height - 1.25, 3.35), z);
-    display.rotation.y = side < 0 ? Math.PI / 2 - 0.16 : -Math.PI / 2 + 0.16;
-    if (index === 0) display.rotation.y -= 0.08;
+    display.rotation.y = -side * (entrance ? Math.PI / 2 : Math.PI / 2 - 0.16);
+    if (!entrance && index === 0) display.rotation.y -= 0.08;
     display.userData.item = item;
 
     const frame = new THREE.Mesh(frameGeometry, frameMaterial);
@@ -348,6 +350,127 @@ function createLightStrips(config, resources) {
   return strips;
 }
 
+function createEntrancePortal(config, resources) {
+  const portal = new THREE.Group();
+  portal.name = `${config.id}_EntrancePortal`;
+  portal.position.z = -0.5;
+
+  const stone = new THREE.MeshStandardMaterial({ color: '#25333b', roughness: 0.56, metalness: 0.38 });
+  const bronze = new THREE.MeshStandardMaterial({ color: '#c59b63', roughness: 0.38, metalness: 0.68 });
+  const inlay = new THREE.MeshBasicMaterial({ color: '#ffda97' });
+  const walkwayMap = makeWalkwayMap();
+  resources.textures.add(walkwayMap);
+  const slate = new THREE.MeshStandardMaterial({ map: walkwayMap, roughness: 0.54, metalness: 0.18 });
+  const spring = 2.45; // Height where the vertical jambs curve into the vault.
+  const atlas = makeSkyChart();
+  resources.textures.add(atlas);
+  const facade = new THREE.Mesh(new THREE.PlaneGeometry(12, 6),
+    new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.5 }));
+  facade.position.set(0, 3, -0.05);
+  portal.add(facade);
+
+  function addArch(inner, thickness, depth, z, material) {
+    const outer = inner + thickness;
+    const profile = new THREE.Shape();
+    profile.moveTo(outer, 0);
+    profile.lineTo(outer, spring);
+    profile.absarc(0, spring, outer, 0, Math.PI, false);
+    profile.lineTo(-outer, 0);
+    profile.lineTo(-inner, 0);
+    profile.lineTo(-inner, spring);
+    profile.absarc(0, spring, inner, Math.PI, 0, true);
+    profile.lineTo(inner, 0);
+    profile.closePath();
+    const geometry = new THREE.ExtrudeGeometry(profile, { depth, curveSegments: 32, bevelEnabled: false });
+    const arch = new THREE.Mesh(geometry, material);
+    arch.position.z = z;
+    portal.add(arch);
+  }
+
+  // Recessed reveals alternate matte stone, brass and a fine illuminated lip.
+  for (let tier = 0; tier < 3; tier++) {
+    const radius = 2.28 - tier * 0.15;
+    const z = -tier * 0.48;
+    addArch(radius, tier === 0 ? 0.62 : 0.3, 0.46, z, stone);
+    addArch(radius, 0.09, 0.025, z + 0.46, bronze);
+    addArch(radius, 0.016, 0.008, z + 0.485, inlay);
+  }
+
+  // Brass flutes on the front archivolt pick up the light from the approach.
+  const block = new THREE.BoxGeometry(1, 1, 1);
+  // Mirrored vestibule bays terminate at the sky chart. Each finish is one draw.
+  const bays = 4;
+  const bayDepth = 3.75;
+  const innerWall = (ROOM_SIZE.width - WALL_THICKNESS) / 2;
+  const panels = new THREE.InstancedMesh(block, stone, bays * 2);
+  const moldings = new THREE.InstancedMesh(block, bronze, bays * 6);
+  const sconces = new THREE.InstancedMesh(block, inlay, bays * 2);
+  const fitting = new THREE.Object3D();
+  function fit(batch, slot, x, y, z, w, h, d) {
+    fitting.position.set(x, y, z);
+    fitting.scale.set(w, h, d);
+    fitting.updateMatrix();
+    batch.setMatrixAt(slot, fitting.matrix);
+  }
+  for (const side of [-1, 1]) {
+    for (let bay = 0; bay < bays; bay++) {
+      const slot = bay + (side > 0 ? bays : 0);
+      const z = (bay + 0.5) * bayDepth - 0.05;
+      fit(panels, slot, side * (innerWall - 0.032), 3, z, 0.06, 5.96, bayDepth - 0.035);
+      const x = side * (innerWall - 0.085);
+      fit(moldings, slot * 3, x, 3, z - bayDepth / 2 + 0.03, 0.07, 5.98, 0.055);
+      fit(moldings, slot * 3 + 1, x, 0.23, z, 0.065, 0.04, bayDepth);
+      fit(moldings, slot * 3 + 2, x, 5.71, z, 0.065, 0.045, bayDepth);
+      fit(sconces, slot, side * (innerWall - 0.135), 2.8, z, 0.055, 1.05, 0.045);
+    }
+  }
+  portal.add(panels, moldings, sconces);
+  const flutes = new THREE.InstancedMesh(block, bronze, 41);
+  const stamp = new THREE.Object3D();
+  for (let i = 0; i < flutes.count; i++) {
+    const angle = Math.PI * i / (flutes.count - 1);
+    stamp.position.set(2.6 * Math.cos(angle), spring + 2.6 * Math.sin(angle), 0.47);
+    stamp.rotation.z = angle;
+    stamp.scale.set(i % 5 === 0 ? 0.51 : 0.32, 0.033, 0.065);
+    stamp.updateMatrix();
+    flutes.setMatrixAt(i, stamp.matrix);
+  }
+  portal.add(flutes);
+
+  const runner = new THREE.Mesh(block, slate);
+  runner.scale.set(3.05, 0.04, 12);
+  runner.position.set(0, 0.025, 3.8);
+  portal.add(runner);
+  // A flush meridian rose gives the approach a foreground landmark and scale.
+  const rose = new THREE.Group();
+  rose.position.set(0, 0.054, 3.2);
+  rose.rotation.x = -Math.PI / 2;
+  for (const radius of [0.78, 1.07, 1.12]) {
+    rose.add(new THREE.Mesh(new THREE.RingGeometry(radius - 0.012, radius, 96), bronze));
+  }
+  const needle = new THREE.Shape();
+  needle.moveTo(0, 1.05); needle.lineTo(0.105, 0);
+  needle.lineTo(0, -0.74); needle.lineTo(-0.105, 0); needle.closePath();
+  const pointer = new THREE.Mesh(new THREE.ShapeGeometry(needle), bronze);
+  pointer.rotation.z = -0.22;
+  rose.add(pointer);
+  portal.add(rose);
+  for (const side of [-1, 1]) {
+    const seam = new THREE.Mesh(block, bronze);
+    seam.scale.set(0.035, 0.012, 12);
+    seam.position.set(side * 1.44, 0.05, 3.8);
+    portal.add(seam);
+  }
+
+  const wash = new THREE.PointLight('#ffd6a1', 64, 13);
+  wash.position.set(-1.4, 3.9, 3.2);
+  portal.add(wash);
+  const rim = new THREE.PointLight('#77cde2', 42, 9);
+  rim.position.set(1.9, 3.6, -4.2);
+  portal.add(rim);
+  return portal;
+}
+
 /** Build one open-ended procedural room centered on its local origin. */
 export function buildRoom(config, zOffset = 0, options = {}) {
   if (!config?.mood) throw new TypeError('buildRoom attend une configuration avec une propriété mood.');
@@ -365,9 +488,13 @@ export function buildRoom(config, zOffset = 0, options = {}) {
     textures: new Set(),
   };
 
-  const floorGeometry = new THREE.PlaneGeometry(width, depth);
-  const wallGeometry = new THREE.PlaneGeometry(depth, height);
-  const ceilingGeometry = new THREE.PlaneGeometry(width, depth);
+  // Portrait framing can pull the opening camera behind the usual room shell.
+  // Extend only the approach end, keeping the corridor at its original position.
+  const extension = options.entrance ? 4.5 : 0;
+  const shellDepth = depth + extension;
+  const floorGeometry = new THREE.PlaneGeometry(width, shellDepth);
+  const wallGeometry = new THREE.PlaneGeometry(shellDepth, height);
+  const ceilingGeometry = new THREE.PlaneGeometry(width, shellDepth);
   resources.geometries.add(floorGeometry);
   resources.geometries.add(wallGeometry);
   resources.geometries.add(ceilingGeometry);
@@ -389,7 +516,7 @@ export function buildRoom(config, zOffset = 0, options = {}) {
     room,
     floorGeometry,
     floorMaterial,
-    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0, extension / 2),
     new THREE.Euler(-Math.PI / 2, 0, 0),
   );
   floor.name = `${config.id}_Floor`;
@@ -398,7 +525,7 @@ export function buildRoom(config, zOffset = 0, options = {}) {
     room,
     ceilingGeometry,
     wallMaterial,
-    new THREE.Vector3(0, height, 0),
+    new THREE.Vector3(0, height, extension / 2),
     new THREE.Euler(Math.PI / 2, 0, 0),
   );
   ceiling.name = `${config.id}_Ceiling`;
@@ -407,7 +534,7 @@ export function buildRoom(config, zOffset = 0, options = {}) {
     room,
     wallGeometry,
     wallMaterial,
-    new THREE.Vector3(-width / 2 + WALL_THICKNESS / 2, height / 2, 0),
+    new THREE.Vector3(-width / 2 + WALL_THICKNESS / 2, height / 2, extension / 2),
     new THREE.Euler(0, Math.PI / 2, 0),
   );
   leftWall.name = `${config.id}_LeftWall`;
@@ -416,16 +543,17 @@ export function buildRoom(config, zOffset = 0, options = {}) {
     room,
     wallGeometry,
     wallMaterial,
-    new THREE.Vector3(width / 2 - WALL_THICKNESS / 2, height / 2, 0),
+    new THREE.Vector3(width / 2 - WALL_THICKNESS / 2, height / 2, extension / 2),
     new THREE.Euler(0, -Math.PI / 2, 0),
   );
   rightWall.name = `${config.id}_RightWall`;
 
   // Front and back remain open, forming a continuous doorway for the camera rail.
   const strips = createLightStrips(config, resources);
+  strips.visible = !options.entrance;
   room.add(strips);
 
-  const screens = createExhibitScreens(config, options.maxAnisotropy ?? 1, resources);
+  const screens = createExhibitScreens(config, options.maxAnisotropy ?? 1, resources, options.entrance);
   room.add(...screens);
   room.userData.screens = screens.filter((object) => object.isGroup);
 
@@ -438,7 +566,18 @@ export function buildRoom(config, zOffset = 0, options = {}) {
   room.userData.particles = particles;
   room.userData.particleCount = particles.userData.count;
 
-  room.userData.update = (elapsed, reducedMotion = false) => {
+  const entrancePortal = options.entrance ? createEntrancePortal(config, resources) : null;
+  const instrument = options.entrance ? buildArmillary(resources) : null;
+  if (entrancePortal) {
+    hero.position.set(4.25, 0, -5);
+    hero.scale.setScalar(0.72);
+    entrancePortal.add(instrument);
+    registerObjectResources(entrancePortal, resources);
+    room.add(entrancePortal);
+  }
+
+  room.userData.update = (elapsed, reducedMotion = false, cameraZ = 8.5) => {
+    instrument?.userData.update(elapsed, reducedMotion, cameraZ);
     strips.material.opacity = reducedMotion ? 0.9 : 0.82 + Math.sin(elapsed * 0.65) * 0.08;
     hero.userData.update(elapsed, reducedMotion);
     particles.userData.update(elapsed, reducedMotion);

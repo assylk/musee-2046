@@ -9,10 +9,9 @@ import quality from '../quality.js';
 import roomConfigs from '../data/rooms.json';
 import { buildRoom, ROOM_SPACING } from './introRooms.js';
 
-// Entrance sequence ("procedural museum experience"): the title screen
-// "Musée des réussites de l'Humanité" and a camera flight through five
-// procedural halls with bloom. It plays between the 2026 terminal prologue
-// and the spawn in the Stabilisation Chamber.
+// Entrance sequence ("procedural museum experience"): an architectural
+// threshold and a camera flight through the procedural halls with bloom. It
+// plays between the 2026 terminal prologue and the Stabilisation Chamber.
 //
 // It runs on its own canvas (#intro-webgl) and WebGL context, which is
 // released when the sequence ends. Instead of page scrolling, the camera rail
@@ -52,13 +51,11 @@ function createRenderPipeline(renderer, scene, camera) {
   };
 }
 
-export function createIntro() {
+export function createIntro({ sound = null } = {}) {
   const root = document.querySelector('#museum-intro');
   const canvas = document.querySelector('#intro-webgl');
   const grain = document.querySelector('.film-grain');
   const status = root.querySelector('.intro__status');
-  const titleEls = root.querySelectorAll('.intro__title');
-  const startButton = root.querySelector('#start-tour');
   const skipButton = document.querySelector('#intro-skip');
   const bar = document.querySelector('#intro-progress');
 
@@ -66,6 +63,8 @@ export function createIntro() {
   let running = false;
   let flight = null;
   let finish = null;
+  let touchY = null;
+  let gatePassed = false;
   const rail = { progress: 0, activeIndex: -1 };
 
   // ---------------------------------------------------------------- scene
@@ -102,6 +101,7 @@ export function createIntro() {
       const room = buildRoom(config, -index * ROOM_SPACING, {
         maxAnisotropy: renderer.capabilities.getMaxAnisotropy(),
         particleBudget: quality.particles,
+        entrance: index === 0,
       });
       room.visible = index === 0;
       scene.add(room);
@@ -113,6 +113,10 @@ export function createIntro() {
   // ---------------------------------------------------------------- rail
   const startZ = 8.5;
   const endZ = -(roomConfigs.length - 1) * ROOM_SPACING - 8.5;
+  const GATE_Z = -0.5; // the doorway plane the camera flies through
+  const GATE_PULL = 0.1; // progress gained while crossing (≈3× local speed)
+  const GATE_PULL_LEAD = 0.05; // progress before the arch where the pull starts
+  const GATE_PULL_TAIL = 0.03; // progress after it, where the pull ends
   const cA = new THREE.Color();
   const cB = new THREE.Color();
   const clampRoom = (v) => THREE.MathUtils.clamp(v, 0, roomConfigs.length - 1);
@@ -126,9 +130,28 @@ export function createIntro() {
     const lm = roomConfigs[lower].mood, um = roomConfigs[upper].mood;
     const active = clampRoom(Math.round(roomProgress));
 
-    camera.position.z = THREE.MathUtils.lerp(startZ, endZ, p);
+    // Start on the centerline so both return walls frame the doorway equally.
+    // Pull back in portrait so the flanks of the star chart also fit.
+    const portraitSetback = Math.max(0, 1 / camera.aspect - 1) * 3;
+    const zStart = startZ + Math.min(portraitSetback, 4);
+    // A short pull through the threshold: the arch bay is crossed in roughly
+    // 0.3 s instead of the ~0.8 s the rail would otherwise spend there. The
+    // gained progress bleeds back over the rest of the flight, so the camera
+    // still reaches the last hall exactly when the tween ends.
+    const gateP = (zStart - GATE_Z) / (zStart - endZ);
+    const pull = THREE.MathUtils.smoothstep(p, gateP - GATE_PULL_LEAD, gateP + GATE_PULL_TAIL);
+    const settle = THREE.MathUtils.smoothstep(p, gateP + GATE_PULL_TAIL, 1);
+    const travel = THREE.MathUtils.clamp(p + GATE_PULL * (pull - settle), 0, 1);
+    camera.position.z = THREE.MathUtils.lerp(zStart, endZ, travel);
+    const approach = THREE.MathUtils.smoothstep(camera.position.z, -1, 8.5);
+    camera.position.x = quality.reducedMotion ? 0 : -0.38 * Math.sin(Math.PI * approach);
     camera.position.y = THREE.MathUtils.lerp(1.7, 2.05, Math.sin(p * Math.PI));
-    camera.lookAt(0, camera.position.y + 0.12, camera.position.z - 6);
+    camera.lookAt(0, camera.position.y + 0.12 + 0.36 * approach, camera.position.z - 6 - 3 * approach);
+
+    if (sound && !gatePassed && camera.position.z < -0.5) {
+      gatePassed = true;
+      sound.gate(); // the camera has crossed the arch
+    }
 
     scene.background.lerpColors(cA.set(lm.base), cB.set(um.base), mix);
     scene.fog.color.lerpColors(cA.set(lm.fog), cB.set(um.fog), mix);
@@ -153,7 +176,7 @@ export function createIntro() {
     timer.elapsed += Math.min((now - timer.last) / 1000, 0.1);
     timer.last = now;
     const active = updateRail();
-    rooms[active].userData.update(timer.elapsed, quality.reducedMotion);
+    rooms[active].userData.update(timer.elapsed, quality.reducedMotion, camera.position.z);
     pipeline.render();
   }
 
@@ -167,29 +190,68 @@ export function createIntro() {
   }
 
   // ---------------------------------------------------------------- input
-  function onWheel(e) {
+  function scrubFlight(delta) {
+    if (!running) return;
+    if (!flight) startFlight();
     if (!flight) return;
-    flight.progress(THREE.MathUtils.clamp(flight.progress() + e.deltaY * 0.00025, 0, 1));
+    flight.progress(THREE.MathUtils.clamp(flight.progress() + delta, 0, 1));
   }
+
+  function onWheel(e) {
+    if (!running) return;
+    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (Math.abs(delta) < 1) return;
+    e.preventDefault();
+    scrubFlight(delta * 0.00025);
+  }
+
   function onKey(e) {
     if (!running) return;
-    if (!flight) {
-      if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); startFlight(); }
-      return;
-    }
     const step = 1 / (roomConfigs.length * 3);
-    if (e.code === 'ArrowDown' || e.code === 'PageDown') flight.progress(Math.min(1, flight.progress() + step));
-    else if (e.code === 'ArrowUp' || e.code === 'PageUp') flight.progress(Math.max(0, flight.progress() - step));
-    else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') { e.preventDefault(); end(true); }
+    const forwardKeys = ['ArrowDown', 'ArrowRight', 'PageDown', 'KeyW', 'KeyD'];
+    const backwardKeys = ['ArrowUp', 'ArrowLeft', 'PageUp', 'KeyS', 'KeyA'];
+
+    if (!flight && (e.code === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      startFlight();
+    } else if (forwardKeys.includes(e.code)) {
+      e.preventDefault();
+      scrubFlight(step);
+    } else if (backwardKeys.includes(e.code)) {
+      e.preventDefault();
+      scrubFlight(-step);
+    } else if (flight && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) {
+      e.preventDefault();
+      end(true);
+    }
+  }
+
+  function onTouchStart(e) {
+    if (!running || e.touches.length !== 1) return;
+    touchY = e.touches[0].clientY;
+  }
+
+  function onTouchMove(e) {
+    if (!running || touchY === null || e.touches.length !== 1) return;
+    const nextY = e.touches[0].clientY;
+    const delta = touchY - nextY;
+    touchY = nextY;
+    if (Math.abs(delta) < 2) return;
+    e.preventDefault();
+    scrubFlight(delta * 0.0015);
+  }
+
+  function onTouchEnd() {
+    touchY = null;
   }
 
   // ---------------------------------------------------------------- flow
   function startFlight() {
     if (flight || !running) return;
-    startButton.disabled = true;
-    gsap.to(titleEls, { opacity: 0, y: -16, duration: 0.8, ease: 'power2.in', stagger: 0.1 });
     gsap.to([skipButton, bar?.parentElement].filter(Boolean), { autoAlpha: 1, duration: 0.6, delay: 0.4 });
     const total = SECONDS_PER_ROOM * (roomConfigs.length - 1) + 3;
+    gatePassed = false;
+    sound?.start(total);
     flight = gsap.to(rail, {
       progress: 1,
       duration: quality.reducedMotion ? total * 0.6 : total,
@@ -207,25 +269,29 @@ export function createIntro() {
   }
 
   return {
-    /** Show the title screen and play the flight. Resolves when it's over. */
+    /** Show the entrance and play the flight. Resolves when it's over. */
     play() {
       build();
       running = true;
+      gatePassed = false;
       timer.last = performance.now();
       root.hidden = false;
       canvas.hidden = false;
       grain.hidden = false;
+      skipButton.hidden = false;
       gsap.set([skipButton, bar?.parentElement].filter(Boolean), { autoAlpha: 0 });
       gsap.fromTo([canvas, root], { opacity: 0 }, { opacity: 1, duration: quality.reducedMotion ? 0.2 : 1.6, ease: 'power2.out' });
-      gsap.fromTo(root.querySelectorAll('.intro__eyebrow, h1, .intro__status, .intro__actions'), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.15, delay: 0.5 });
-      status.textContent = 'Transmission stabilized. Ready for the tour.';
-      startButton.disabled = false;
-      setTimeout(() => startButton.focus(), 600);
+      gsap.fromTo(status, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.7, delay: 0.45, ease: 'power2.out' });
+      status.textContent = 'Scroll, swipe or use ↑ ↓ to enter';
+      root.focus({ preventScroll: true });
 
-      startButton.addEventListener('click', startFlight);
       skipButton.addEventListener('click', onSkipClick);
-      window.addEventListener('wheel', onWheel, { passive: true });
+      window.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('keydown', onKey);
+      window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchmove', onTouchMove, { passive: false });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchEnd, { passive: true });
       window.addEventListener('resize', resize, { passive: true });
       renderer.setAnimationLoop(render);
 
@@ -235,10 +301,14 @@ export function createIntro() {
     /** Free the intro's WebGL context and hide its DOM. */
     dispose() {
       running = false;
-      startButton.removeEventListener('click', startFlight);
+      sound?.dispose();
       skipButton.removeEventListener('click', onSkipClick);
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       window.removeEventListener('resize', resize);
       if (renderer) {
         renderer.setAnimationLoop(null);

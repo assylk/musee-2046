@@ -10,6 +10,7 @@ import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
 import { MnemoFigure, MnemoOrb, Narrator } from './mnemo.js';
 import { AudioFX } from './audio.js';
 import { createIntro } from './intro/intro.js';
+import { createEntranceSound } from './intro/entranceSound.js';
 import { FONT, loadFonts, drawBox, drawCheck, drawBrackets } from './typeface.js';
 import { playAwakening } from './awakening.js';
 import { loadAstro, AstroGuide } from './astro.js';
@@ -1250,6 +1251,7 @@ ui.termForm.addEventListener('submit', async (e) => {
   if (!queryReady || state.prompt) return;
   state.prompt = INITIAL_PROMPT;
   audio.init(); // user gesture: we may now play sound
+  entranceSound.preload(); // decode the entrance samples while the prologue types
   narrator.voice.attachAnalyser(audio.ctx); // ASTRO's glow follows his voice
   narrator.prefetch([...ROOMS[0].mnemo, CUES.room0Unlocked, CUES.oneLeftHint, CUES.firewallCleared]); // Astro's voice, ready for the spawn
   // the question stays on screen; the send row and the cursor go away
@@ -1275,7 +1277,8 @@ ui.termForm.addEventListener('submit', async (e) => {
 
 // Entrance: prologue → title screen + flight through the procedural museum
 // (src/intro) → white flash → spawn, blurred, in the Stabilisation Chamber.
-const intro = createIntro();
+const entranceSound = createEntranceSound(audio);
+const intro = createIntro({ sound: entranceSound });
 const INTRO_SOUND = { notes: [73.4, 110, 146.8, 220], wave: 'sine', cutoff: 1400, noise: 0.03, noiseFreq: 1800, pulse: 0 };
 
 ui.enter.addEventListener('click', async () => {
