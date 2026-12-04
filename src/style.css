@@ -680,8 +680,20 @@ body.touch #mouse-hint { display: none; }
 .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); }
 .cta-row button { --accent-line: var(--ink-warning); background: rgba(251, 191, 36, 0.06); }
 .cta-row button:hover { box-shadow: 0 0 24px rgba(251, 191, 36, 0.3); }
-.legal { margin-top: var(--s-6); font: 300 14px/1.5 var(--font-ui); color: var(--text-muted); }
-.credits { margin-top: var(--s-2); font: 400 12px/1.5 var(--font-mono); color: rgba(148, 163, 184, 0.7); }
+.signature {
+  margin-top: var(--s-6);
+  font: 400 clamp(1.1rem, 2.4vw, 1.4rem)/1.3 var(--font-display);
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+.signature span {
+  display: block;
+  margin-bottom: var(--s-1);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ink-primary);
+}
 
 /* ======================= Timeline (list view) ======================= */
 #timeline {

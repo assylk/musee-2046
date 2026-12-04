@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
+import { buildHackathonRoom } from './hackathonRoom.js';
 
 // The final door (Room 5 → December 3, 2026): instead of a time vortex, the
-// doorway opens onto the real, present-day world.
+// doorway opens onto the real world you came from — the Nuit de l'Info room at
+// 02:47, PCs glowing in the dark, LED strips, people still coding
+// (hackathonRoom.js).
 //
-// - the doorway shows a real 360° daylight photo, sampled by view direction,
-//   so it behaves like a window into another place (correct perspective and
-//   parallax as you move), with light pouring in around the frame
-// - warm light spills into the hall: a soft volumetric shaft, a glow on the
-//   floor and dust drifting in the beam
+// - that room is rendered by a 360° cube camera and sampled by view direction,
+//   so the doorway behaves like a window into it (correct perspective as you
+//   move), with LED light pouring in around the frame
+// - cool violet/cyan light spills into the hall: a soft volumetric shaft, a
+//   glow on the floor and dust drifting in the beam
 // - `glow` (0…3) is driven by the return cinematic in main.js: it overexposes
 //   the doorway until everything turns white
 //
@@ -26,30 +29,21 @@ const vert = /* glsl */ `
   }
 `;
 const frag = /* glsl */ `
-  uniform sampler2D uTex;
-  uniform float uHasTex, uOpen, uFlash, uGlow, uTime, uYaw;
+  uniform samplerCube uCube;
+  uniform float uHasTex, uOpen, uFlash, uGlow, uTime;
   varying vec3 vWorld;
   varying vec2 vUv;
   void main() {
-    // look "through" the doorway: equirectangular lookup along the view ray
+    // look "through" the doorway: sample the 360° render along the view ray
     vec3 dir = normalize(vWorld - cameraPosition);
-    float c = cos(uYaw), s = sin(uYaw);
-    dir.xz = mat2(c, -s, s, c) * dir.xz;
-    float u = atan(dir.z, dir.x) / 6.2831853 + 0.5;
-    float v = asin(clamp(dir.y, -1.0, 1.0)) / 3.1415927 + 0.5;
-    vec3 col;
-    if (uHasTex > 0.5) {
-      col = texture2D(uTex, vec2(u, v)).rgb;
-    } else { // until the photo arrives: a bright morning sky over a pale ground
-      col = v > 0.5 ? mix(vec3(1.0, 0.94, 0.82), vec3(0.45, 0.68, 1.0), smoothstep(0.5, 0.85, v))
-                    : mix(vec3(0.75, 0.72, 0.66), vec3(0.4, 0.42, 0.42), smoothstep(0.5, 0.2, v));
-    }
-    // daylight is brighter than the museum: lift it, then overexpose with uGlow
-    col = col * (1.25 + uGlow) + vec3(1.0, 0.95, 0.86) * uGlow * 0.55;
-    // light pouring around the frame
+    vec3 col = uHasTex > 0.5 ? textureCube(uCube, dir).rgb : vec3(0.02, 0.02, 0.05);
+    // a touch of lift, then overexpose toward white with uGlow
+    col = col * (1.15 + uGlow * 1.4) + vec3(0.85, 0.82, 1.0) * uGlow * 0.5;
+    // LED light pouring around the frame (violet → cyan)
     float edge = smoothstep(0.0, 0.14, vUv.x) * smoothstep(0.0, 0.14, 1.0 - vUv.x)
                * smoothstep(0.0, 0.1, vUv.y) * smoothstep(0.0, 0.12, 1.0 - vUv.y);
-    col = mix(vec3(1.0, 0.96, 0.88) * (1.2 + uGlow), col, edge);
+    vec3 led = mix(vec3(0.62, 0.45, 1.0), vec3(0.3, 0.85, 1.0), vUv.x);
+    col = mix(led * (0.9 + uGlow), col, edge);
     col += vec3(1.0, 0.97, 0.9) * uFlash;
     gl_FragColor = vec4(col * uOpen, 1.0);
     #include <colorspace_fragment>
@@ -72,7 +66,7 @@ const shaftFrag = /* glsl */ `
     float vert = smoothstep(0.0, 0.2, p.y) * smoothstep(0.0, 0.15, 1.0 - p.y);
     float flick = 0.92 + 0.08 * sin(uTime * 1.7 + p.x * 9.0);
     float a = along * side * vert * flick * uStrength * 0.22;
-    gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * a, 1.0);
+    gl_FragColor = vec4(mix(vec3(0.62, 0.5, 1.0), vec3(0.35, 0.85, 1.0), p.x) * a, 1.0);
   }
 `;
 
@@ -114,8 +108,8 @@ export class RealWorldPortal {
       vertexShader: vert,
       fragmentShader: frag,
       uniforms: {
-        uTex: { value: null }, uHasTex: { value: 0 }, uOpen: { value: 0 },
-        uFlash: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 }, uYaw: { value: 0.6 },
+        uCube: { value: null }, uHasTex: { value: 0 }, uOpen: { value: 0 },
+        uFlash: { value: 0 }, uGlow: { value: 0 }, uTime: { value: 0 },
       },
       toneMapped: false,
       fog: false,
@@ -144,7 +138,7 @@ export class RealWorldPortal {
     spill.add(shaft);
 
     this.floorMat = new THREE.MeshBasicMaterial({
-      color: 0xfff1d6, map: floorGlowTexture(), transparent: true, opacity: 0,
+      color: 0x9f8cff, map: floorGlowTexture(), transparent: true, opacity: 0,
       depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
     });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 4.2), this.floorMat);
@@ -164,7 +158,7 @@ export class RealWorldPortal {
     const dustGeo = new THREE.BufferGeometry();
     dustGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     this.dustMat = new THREE.PointsMaterial({
-      color: 0xfff4dc, size: 0.025, transparent: true, opacity: 0, depthWrite: false,
+      color: 0xc7d2fe, size: 0.025, transparent: true, opacity: 0, depthWrite: false,
       blending: THREE.AdditiveBlending, fog: false, toneMapped: false,
     });
     this.dust = new THREE.Points(dustGeo, this.dustMat);
@@ -178,19 +172,25 @@ export class RealWorldPortal {
     this.doorX = doorX;
   }
 
-  /** Fetch the panorama (once). */
+  /** Build the real-world room and its 360° camera (once). */
   load() {
-    if (this.loaded || !this.url) return;
+    if (this.loaded) return;
     this.loaded = true;
-    const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin('anonymous');
-    loader.load(this.url, (t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = THREE.RepeatWrapping;
-      t.anisotropy = 4;
-      this.mat.uniforms.uTex.value = t;
-      this.mat.uniforms.uHasTex.value = 1;
-    }, undefined, () => console.warn(`[musee] real-world panorama unavailable, using the sky: ${this.url}`));
+    this.world = buildHackathonRoom();
+    this.cubeRT = new THREE.WebGLCubeRenderTarget(384, { type: THREE.HalfFloatType, generateMipmaps: false });
+    this.cubeCam = new THREE.CubeCamera(0.05, 60, this.cubeRT);
+    this.mat.uniforms.uCube.value = this.cubeRT.texture;
+    this._lastRender = -1;
+  }
+
+  /** Re-render the room's 360° view (~10×/s, only while the doorway is open). */
+  render(renderer, t) {
+    if (!this.world || !this.spill.visible) return;
+    if (this._lastRender >= 0 && t - this._lastRender < 0.1) return;
+    this._lastRender = t;
+    this.world.update(t);
+    this.cubeCam.update(renderer, this.world.scene);
+    this.mat.uniforms.uHasTex.value = 1;
   }
 
   /** Door unlocked: the red shield flashes away into the real world. */

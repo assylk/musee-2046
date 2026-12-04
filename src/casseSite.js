@@ -10,7 +10,8 @@ import { CASSE_SITE } from './rooms.js';
 // - closed by [ BYPASS ], Esc, or [ PURGE COMPLETE — SYNC MEMORY ]
 // - the iframe can finish it itself with window.postMessage({ type: 'CASSE_SITE_COMPLETE' })
 //   (only accepted from the Casse-Site origin)
-// - the iframe is created on first open, so the external site never loads unless asked
+// - the iframe is created on open and removed on close, so the external site
+//   (and its music) only runs while the console is visible
 
 const BASE_URL = (import.meta.env?.VITE_CASSE_SITE_URL || CASSE_SITE.url).replace(/\/$/, '');
 
@@ -43,6 +44,14 @@ export function createCasseConsole({ reducedMotion, onOpen, onClose }) {
   let from = 'hud';
   let completed = false;
   let returnFocus = null;
+
+  /** Remove the game page entirely so nothing in it (music, timers) keeps running. */
+  function unloadFrame() {
+    if (!iframe) return;
+    iframe.src = 'about:blank';
+    iframe.remove();
+    iframe = null;
+  }
 
   function ensureFrame(url) {
     newTab.href = url;
@@ -93,6 +102,7 @@ export function createCasseConsole({ reducedMotion, onOpen, onClose }) {
     const done = () => {
       modal.hidden = true;
       modal.setAttribute('aria-hidden', 'true');
+      unloadFrame(); // stop the game and its music; reloaded fresh on next open
       returnFocus?.blur?.();
       onClose?.({ from, completed, reason });
     };

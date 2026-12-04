@@ -337,4 +337,41 @@ export class AudioFX {
     this._env(bp, 0.12, duration * 0.85, 1.5);
     n.start(t); n.stop(t + duration + 2);
   }
+
+  /**
+   * Decode the first sample that loads from `urls` (cached). Resolves to an
+   * AudioBuffer, or null if none can be used (missing file, not audio…).
+   */
+  loadSample(urls) {
+    const key = urls.join('|');
+    this._samples ??= new Map();
+    if (!this._samples.has(key)) {
+      this._samples.set(key, (async () => {
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok || !/audio|octet-stream/i.test(res.headers.get('content-type') ?? '')) continue;
+            const data = await res.arrayBuffer();
+            if (!this.ctx) this.init();
+            if (!this.ctx) return null;
+            return await this.ctx.decodeAudioData(data);
+          } catch { /* try the next one */ }
+        }
+        return null;
+      })());
+    }
+    return this._samples.get(key);
+  }
+
+  /** Play a decoded sample through the master bus (so Sound off mutes it). */
+  playSample(buffer, gain = 0.9) {
+    if (!this.ctx || !buffer) return null;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const g = this.ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g).connect(this.master);
+    src.start();
+    return src;
+  }
 }

@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 import { gsap } from 'gsap';
-import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, CREDITS_NOTE, GUIDE_NAME, INITIAL_PROMPT, RETURN_WORLD } from './rooms.js';
+import { ROOMS, PROLOGUE_SCRIPT, FINALE_LINES, CUES, EARTH_SCREEN, GUIDE_NAME, INITIAL_PROMPT, RETURN_WORLD, RETURN_SOUND } from './rooms.js';
 import { Player } from './player.js';
 import { Door, DOOR_X } from './doors.js';
 import { Exhibit, Borne, EXHIBIT_SPOTS, FOCUS_DIST } from './exhibits.js';
@@ -940,7 +940,6 @@ function closeCard() {
   player.enabled = !state.transitioning && !state.finale && !state.tourOpen;
 }
 ui.card.addEventListener('click', closeCard);
-$('credits-note').textContent = CREDITS_NOTE;
 document.querySelector('#subtitles .sub-who').textContent = GUIDE_NAME.toUpperCase();
 
 player.onInteract = () => {
@@ -1140,8 +1139,9 @@ function enterRoom(i, arrival) {
   // outside photos: this hall's, and the next one's ahead of time
   r.outside?.load();
   rooms[i + 1]?.outside?.load();
-  r.doors.next.loadRealWorld(); // final door's view of today (no-op elsewhere)
+  r.doors.next.loadRealWorld(); // final door's view of the real world (no-op elsewhere)
   rooms[i + 1]?.doors.next.loadRealWorld();
+  if (i >= rooms.length - 2) audio.loadSample(RETURN_SOUND); // the riser, ready before the last door
   // the guide's next lines: the next hall's welcome, or the finale from hall 5
   narrator.prefetch(ROOMS[i + 1]?.mnemo ?? FINALE_LINES);
   if (state.started) {
@@ -1350,8 +1350,11 @@ async function startReturn() {
   updateMouseHint();
   gsap.to([ui.hud, ui.prompt, ui.controlsHint], { opacity: 0, duration: 0.6 });
   ui.crosshair.classList.remove('on');
-  audio.dawn?.(4.8);
-  if (audio.current) audio.current.out.gain.setTargetAtTime(0.25, audio.ctx.currentTime, 1.0);
+  // the riser sets the pace: the white flash lands on its peak (synth swell if no sample)
+  const riser = await Promise.race([audio.loadSample(RETURN_SOUND), new Promise((r) => setTimeout(() => r(null), 150))]);
+  const T = riser ? THREE.MathUtils.clamp(riser.duration, 3, 9) : 3.6;
+  if (riser) audio.playSample(riser, 0.9); else audio.dawn?.(4.8);
+  if (audio.current) audio.current.out.gain.setTargetAtTime(0.2, audio.ctx.currentTime, 1.0);
 
   if (REDUCED_MOTION) {
     if (door.realWorld) door.realWorld.glow = 3;
@@ -1369,17 +1372,17 @@ async function startReturn() {
     const setFov = () => { camera.fov = lens.fov; camera.updateProjectionMatrix(); };
     await gsap.timeline()
       .to(k, {
-        t: 1, duration: 3.4, ease: 'power2.inOut',
+        t: 1, duration: T * 0.94, ease: 'power2.inOut',
         onUpdate: () => {
           player.position.copy(hallToWorld(i, from.clone().lerp(to, k.t), tmpWorld));
           player.yaw = yaw0 + dyaw * Math.min(1, k.t * 1.6); // turn first, then glide
           player.pitch = THREE.MathUtils.lerp(pitch0, 0.1, k.t); // eyes lift into the light
         },
       }, 0)
-      .to(door.realWorld ?? {}, { glow: 3, duration: 3.6, ease: 'power2.in' }, 0)
-      .to(fx, { bright: 1.9, duration: 3.4, ease: 'power2.in', onUpdate: applyFx }, 0.4)
-      .to(lens, { fov: 60, duration: 3.6, ease: 'power1.inOut', onUpdate: setFov }, 0)
-      .to(ui.flash, { opacity: 1, duration: 1.6, ease: 'power2.in' }, 2.1);
+      .to(door.realWorld ?? {}, { glow: 3, duration: T, ease: 'power2.in' }, 0)
+      .to(fx, { bright: 1.9, duration: T * 0.94, ease: 'power2.in', onUpdate: applyFx }, T * 0.1)
+      .to(lens, { fov: 60, duration: T, ease: 'power1.inOut', onUpdate: setFov }, 0)
+      .to(ui.flash, { opacity: 1, duration: T * 0.45, ease: 'power2.in' }, T * 0.55);
   }
   camera.fov = BASE_FOV;
   camera.updateProjectionMatrix();
@@ -1526,8 +1529,10 @@ function tick(timestamp = performance.now()) {
     if (state.started && !state.transitioning && !state.finale && door.crossed(tmpLocal)) goThrough(door);
   }
 
-  // Final door: once it has opened onto today's world, walking up to it starts the return
+  // Final door: keep its view of the real world fresh, and once it has opened,
+  // walking up to it starts the return
   const finalDoor = r.doors.next;
+  finalDoor.realWorld?.render(renderer, time);
   if (finalDoor.realWorld?.active && state.started && !state.transitioning && !state.finale && finalDoor.open > 0.6
       && Math.hypot(tmpLocal.x - DOOR_X, tmpLocal.z - finalDoor.side * 3.6) < 2.0) {
     startReturn();

@@ -62,8 +62,11 @@ const LIGHTER = {
 };
 const panorama = (url) => (url ? LIGHTER[url.split('/').pop()] ?? url : undefined);
 
-/** What the final door opens onto: the real world, today (sunny Berlin city square, Poly Haven, 4 MB). */
-export const RETURN_WORLD = 'https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/potsdamer_platz.jpg';
+/** What the final door opens onto: the real world — the Nuit de l'Info room at 02:47 (hackathonRoom.js). */
+export const RETURN_WORLD = 'nuit-de-l-info-room';
+
+/** Sound of walking into the light: your riser first, then the entrance riser already in the repo. */
+export const RETURN_SOUND = ['/audio/final-door-riser.mp3', '/audio/cinematic-synth-riser.mp3'];
 
 // "2046 — 2038" → { from: 2046, to: 2038 }
 const span = (years) => {
